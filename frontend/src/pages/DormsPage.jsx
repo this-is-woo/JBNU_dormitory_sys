@@ -169,10 +169,10 @@ export default function DormsPage() {
       <title>JBNU Dormi | 전북대 생활관 안내</title>
       {/* 맨 위: 앱으로 설치하기 안내 (설치할 수 있을 때만 · 이미 앱으로 열었으면 숨김) */}
       <InstallBanner />
-      <PageHeader title="생활관 한눈에 보기" />
+      <PageHeader title="생활관" />
 
       <div className="container dorms-content">
-        {/* 생활관 카드 (페이지 제목 "생활관 한눈에 보기" 바로 아래, 섹션 제목 없이) */}
+        {/* 생활관 카드 (페이지 제목 "생활관" 바로 아래, 섹션 제목 없이) */}
         <Section id="dorms" label="생활관 소개">
           <div className="dorm-grid">
             {[...dorms.items, ...SPECIAL_CAMPUS_DORMITORIES].map((d) => (
