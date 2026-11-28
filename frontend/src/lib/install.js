@@ -50,7 +50,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener(
     'load',
     () => {
-      // 설치할 수 있는 앱으로 인정받도록 서비스 워커를 등록해 둔다 (채팅 알림에도 같은 워커를 쓴다)
+      // 설치할 수 있는 앱으로 인정받도록 서비스 워커를 등록해 둔다
       if ('serviceWorker' in navigator && !isStandalone()) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
       setTimeout(() => {
         waited = true

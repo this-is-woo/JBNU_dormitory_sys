@@ -691,21 +691,9 @@
 
 .adm-trends {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* 차트가 몇 개든 한 줄에 나란히, 좁으면 한 줄에 하나 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 12px;
-}
-
-/* 차트 4개: 넓으면 한 줄, 중간은 2×2, 휴대폰은 한 줄에 하나 (3+1 로 남지 않게) */
-@media (max-width: 1080px) {
-  .adm-trends {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .adm-trends {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .adm-trend {

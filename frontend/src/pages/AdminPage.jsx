@@ -1,29 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AdminActivity from '../components/admin/AdminActivity.jsx'
-import AdminAdmissions from '../components/admin/AdminAdmissions.jsx'
+import AdminFirstScores from '../components/admin/AdminFirstScores.jsx'
 import AdminGpaStats from '../components/admin/AdminGpaStats.jsx'
 import AdminOverview from '../components/admin/AdminOverview.jsx'
-import AdminPosts from '../components/admin/AdminPosts.jsx'
-import AdminReports from '../components/admin/AdminReports.jsx'
 import AdminSettings from '../components/admin/AdminSettings.jsx'
-import AdminUsers from '../components/admin/AdminUsers.jsx'
 import LoginModal from '../components/auth/LoginModal.jsx'
 import { IconAlert, IconInfo } from '../components/common/Icons.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import { useAdmin } from '../hooks/useAdmin.js'
 import { fetchOverview } from '../lib/admin.js'
 import NotFoundPage from './NotFoundPage.jsx'
-// 체크리스트 보기(ChecklistView) · 확인 창 목록 스타일은 룸메이트 페이지와 같이 쓴다
-import './RoommatesPage.css'
 import './AdminPage.css'
 
 const TABS = [
   { id: 'overview', label: '개요' },
-  { id: 'posts', label: '게시글' },
-  { id: 'reports', label: '신고' },
-  { id: 'users', label: '사용자' },
-  { id: 'admissions', label: '합격 제보' },
+  { id: 'first', label: '첫 계산' },
   { id: 'gpa', label: '학점 통계' },
   { id: 'activity', label: '기록' },
   { id: 'settings', label: '설정' },
@@ -71,7 +63,7 @@ export default function AdminPage() {
     flashTimer.current = setTimeout(() => setFlash(null), 4000)
   }, [])
 
-  /** 다른 탭으로 이동 (예: 신고 → 그 사용자의 글). search·status 는 이동한 탭의 첫 검색어·필터 */
+  /** 다른 탭으로 이동 (예: 개요 → 점수 계산 기록). search·status 는 이동한 탭의 첫 검색어·필터 */
   const go = useCallback(
     (nextTab, { search, status: nextStatus } = {}) => {
       const next = { tab: nextTab }
@@ -136,14 +128,13 @@ export default function AdminPage() {
     )
   }
 
-  const pending = overview.data?.reportsPending ?? 0
   const panelKey = `${tab}:${params.toString()}`
 
   return (
     <AdminShell>
       <PageHeader
         title="관리자"
-        lead="룸메이트 게시글, 신고, 사용자, 합격 제보를 한곳에서 관리해요. 여기서 한 일은 모두 관리 기록에 남아요."
+        lead="점수 계산 · 예측 요청 기록과 통계, 사이트 설정을 한곳에서 봐요. 여기서 한 일은 모두 관리 기록에 남아요."
       />
 
       <div className="container adm-page">
@@ -160,37 +151,13 @@ export default function AdminPage() {
               onClick={() => go(t.id)}
             >
               {t.label}
-              {t.id === 'reports' && pending > 0 && (
-                <span className="adm-tab-badge tabular" aria-label={`처리 대기 ${pending}건`}>
-                  {pending}
-                </span>
-              )}
             </button>
           ))}
         </nav>
 
         <div id="adm-tabpanel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`} key={panelKey}>
           {tab === 'overview' && <AdminOverview overview={overview} onGo={go} />}
-          {tab === 'posts' && (
-            <AdminPosts
-              initial={initial}
-              notify={notify}
-              onChanged={loadOverview}
-              onOpenUser={(search) => go('users', { search })}
-            />
-          )}
-          {tab === 'reports' && (
-            <AdminReports
-              notify={notify}
-              onChanged={loadOverview}
-              onOpenPost={(id) => go('posts', { search: id })}
-              onOpenUser={(search) => go('users', { search })}
-            />
-          )}
-          {tab === 'users' && (
-            <AdminUsers initial={initial} notify={notify} onChanged={loadOverview} onOpenPosts={(search) => go('posts', { search })} />
-          )}
-          {tab === 'admissions' && <AdminAdmissions notify={notify} onChanged={loadOverview} />}
+          {tab === 'first' && <AdminFirstScores />}
           {tab === 'gpa' && <AdminGpaStats />}
           {tab === 'activity' && <AdminActivity initial={initial} />}
           {tab === 'settings' && <AdminSettings notify={notify} />}

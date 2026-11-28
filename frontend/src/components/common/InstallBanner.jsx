@@ -53,7 +53,7 @@ export default function InstallBanner() {
         <img className="install-icon" src="/icons/icon-192.png" alt="" width="44" height="44" />
         <div className="install-text">
           <strong id="install-title">앱으로 설치하기</strong>
-          <span>홈 화면에서 바로 열고 채팅 알림도 받아요</span>
+          <span>홈 화면에서 앱처럼 바로 열어요</span>
         </div>
         <button type="button" className="btn btn-primary btn-sm install-btn" onClick={install} disabled={pending} aria-expanded={mode === 'prompt' ? undefined : guideOpen}>
           {mode === 'prompt' ? '설치하기' : '설치 방법'}

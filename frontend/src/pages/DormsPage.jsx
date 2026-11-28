@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { IconExternal, IconInfo } from "../components/common/Icons.jsx";
+import InstallBanner from "../components/common/InstallBanner.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
 import DormGallery from "../components/dorms/DormGallery.jsx";
 import FeeTable from "../components/dorms/FeeTable.jsx";
@@ -164,7 +165,10 @@ export default function DormsPage() {
 
   return (
     <>
-      <title>생활관 안내 | JBNU Dormi</title>
+      {/* 홈 (/) */}
+      <title>JBNU Dormi | 전북대 생활관 안내</title>
+      {/* 맨 위: 앱으로 설치하기 안내 (설치할 수 있을 때만 · 이미 앱으로 열었으면 숨김) */}
+      <InstallBanner />
       <PageHeader title="생활관 한눈에 보기" />
 
       <div className="container dorms-content">

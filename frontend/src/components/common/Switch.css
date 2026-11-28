@@ -1,4 +1,4 @@
-/* 켜고 끄는 스위치: 채팅 알림 스위치(ChatPage.css 의 push-switch)와 같은 모양 */
+/* 켜고 끄는 스위치 (내 정보 > 설정) */
 .switch {
   position: relative;
   flex: none;

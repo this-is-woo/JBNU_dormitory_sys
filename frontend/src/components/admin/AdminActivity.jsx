@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from '../../config.js'
 import ChoiceGroup from '../common/ChoiceGroup.jsx'
 import { IconAlert } from '../common/Icons.jsx'
 import Pagination from '../common/Pagination.jsx'
-import { collegeName, dormName } from '../roommates/postFormat.js'
+import { collegeName, dormName } from '../../lib/labels.js'
 import { semesterLabel } from '../../lib/semester.js'
 import { ACTION_LABEL, formatCount, formatKst, suspendedUntilLabel } from './adminFormat.js'
 
@@ -17,7 +17,7 @@ const KINDS = [
 const KIND_NOTE = {
   admin: '관리자 페이지에서 한 일이 모두 남아요.',
   scores:
-    '홈에서 단과대학·성별·학점·주소지를 모두 입력해 환산점수가 계산될 때 익명으로 남는 기록이에요 (누가 입력했는지는 남지 않아요). 성별을 함께 저장하기 전의 기록은 성별이 “—”로 보여요. IP 키는 IP 주소를 알아볼 수 없게 바꾼 값이라, 같은 키면 같은 IP 에서 남긴 기록이에요. 키를 누르면 그 키의 기록만 보여요.',
+    '환산점수 계산 페이지에서 단과대학·성별·학점·주소지를 모두 입력해 환산점수가 계산될 때 익명으로 남는 기록이에요 (누가 입력했는지는 남지 않아요). 성별을 함께 저장하기 전의 기록은 성별이 “—”로 보여요. IP 키는 IP 주소를 알아볼 수 없게 바꾼 값이라, 같은 키면 같은 IP 에서 남긴 기록이에요. 키를 누르면 그 키의 기록만 보여요.',
   predictions: '합격률 예측 요청마다 백엔드가 남기는 기록이에요.',
 }
 

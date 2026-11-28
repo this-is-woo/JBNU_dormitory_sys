@@ -3,7 +3,7 @@ import { GOOGLE_CLIENT_ID, SUPABASE_URL, isSupabaseConfigured } from '../config.
 
 // Supabase 가 연결되지 않은 개발 환경에서는 실제 구글 로그인 대신 이 브라우저에만 저장되는 데모 계정을 쓴다.
 const DEMO_USER_KEY = 'jbnu-dorm:demo-user'
-// 데모 계정의 로그인·로그아웃을 같은 화면의 다른 컴포넌트(헤더 메뉴 ↔ 룸메이트 페이지)에 알린다
+// 데모 계정의 로그인·로그아웃을 같은 화면의 다른 컴포넌트(헤더 메뉴 ↔ 관리자 페이지)에 알린다
 const DEMO_AUTH_EVENT = 'jbnu-dorm:demo-auth'
 export const DEMO_USER = { id: '00000000-0000-4000-8000-000000000001', email: 'demo@jbnu.ac.kr', name: '데모 사용자' }
 
@@ -137,9 +137,6 @@ export function useAuth() {
       window.dispatchEvent(new Event(DEMO_AUTH_EVENT))
       return
     }
-    // 채팅 알림은 끊지 않는다: 로그아웃해도 이 기기로 계속 받는다.
-    // (이 기기에서 다른 계정으로 로그인하면 save_push_subscription 이 그 계정으로 옮긴다.
-    //  끄려면 채팅 목록의 [알림 꺼짐] 또는 브라우저 · 휴대폰 설정)
     try {
       const { supabase } = await import('../lib/supabase.js')
       // 서버에 알리지 못하면(오프라인 등) 이 브라우저의 세션만이라도 지운다.

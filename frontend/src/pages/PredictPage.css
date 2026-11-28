@@ -1,8 +1,9 @@
-/* 홈: 블록 순서 (환산점수 계산 / 호관별 예상 합격률 / 환산점수 계산 방법 / 합격 결과 제보) */
+/* 환산점수 계산 페이지: 블록 순서 (환산점수 계산 / 호관별 예상 합격률 / 환산점수 계산 방법). 페이지 제목 없이 바로 시작 */
 .home-blocks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
+  padding-top: 24px;
 }
 
 /* minmax(0, 1fr): 안쪽 요소가 길어도 화면 폭을 넘지 않게 */
@@ -63,21 +64,6 @@
 
 .predict-result {
   scroll-margin-top: calc(var(--header-h) + 16px);
-}
-
-/* 합격 결과 제보: 한 줄 설명 + 버튼 */
-.report-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-
-.report-cta p {
-  max-width: 560px;
-  font-size: 15px;
-  color: var(--c-text-2);
 }
 
 /* 점수 계산 방법: 제목을 눌러 접기/펼치기 (기본은 접힘) */
@@ -212,10 +198,6 @@
 }
 
 @media (max-width: 760px) {
-  .report-cta .btn {
-    width: 100%;
-  }
-
   .home-block {
     gap: 16px;
     padding: 36px 0;
@@ -239,13 +221,3 @@
   }
 }
 
-/* 모바일: 페이지 제목("내 점수로 보는 생활관 합격 가능성") · 소개 없이 환산점수 계산부터 */
-@media (max-width: 760px) {
-  .home-header {
-    display: none;
-  }
-
-  .home-blocks {
-    padding-top: 24px;
-  }
-}

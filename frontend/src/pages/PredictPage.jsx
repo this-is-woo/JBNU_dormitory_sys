@@ -1,21 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import LoginModal from '../components/auth/LoginModal.jsx'
 import { IconAlert, IconChevronRight } from '../components/common/Icons.jsx'
-import InstallBanner from '../components/common/InstallBanner.jsx'
-import PageHeader from '../components/common/PageHeader.jsx'
 import AiGate from '../components/predict/AiGate.jsx'
 import PredictionResult from '../components/predict/PredictionResult.jsx'
 import { FormulaDisplay } from '../components/predict/ScoreFormula.jsx'
 import ScoreInputTable from '../components/predict/ScoreInputTable.jsx'
-import ReportModal from '../components/report/ReportModal.jsx'
 import { findCollege } from '../data/colleges.js'
-import { useAuth } from '../hooks/useAuth.js'
 import { useRegions } from '../hooks/useRegions.js'
-import { recallAfterLogin, rememberAfterLogin } from '../lib/afterLogin.js'
 import { predictAdmission } from '../lib/api.js'
 import { calcScoreBreakdown, parseGpa, parsePoint } from '../lib/score.js'
 import { recordScore } from '../lib/scoreLog.js'
-import './HomePage.css'
+import './PredictPage.css'
 
 const INITIAL_FORM = {
   collegeCode: '',
@@ -61,16 +55,6 @@ const SCORE_RULES = [
   },
 ]
 
-// 구글 로그인 페이지로 이동했다 돌아오면 제보 창을 이어서 연다
-const AFTER_LOGIN_KEY = 'jbnu-dorm:after-login-report'
-const REPORT_LOGIN_POINTS = [
-  '구글 계정으로 한 번에 로그인해요. 따로 가입할 필요가 없어요.',
-  '계정당 학기별로 한 번만 제보할 수 있어 중복·장난 제보를 막아요.',
-  '이메일·이름은 학습 데이터에 포함되지 않아요.',
-]
-
-const readAfterLogin = () => recallAfterLogin(AFTER_LOGIN_KEY) === 'report'
-const writeAfterLogin = (on) => rememberAfterLogin(AFTER_LOGIN_KEY, on ? 'report' : null)
 
 function BlockHead({ id, title, desc }) {
   return (
@@ -81,39 +65,17 @@ function BlockHead({ id, title, desc }) {
   )
 }
 
-export default function HomePage() {
+export default function PredictPage() {
   const { regions, error: regionsError } = useRegions()
   const [form, setForm] = useState(INITIAL_FORM)
   const [result, setResult] = useState({ status: 'idle' })
   const [acknowledged, setAcknowledged] = useState(readAcknowledged)
-  const { status: authStatus, user, signIn, signInWithIdToken } = useAuth()
-  const [reportOpen, setReportOpen] = useState(false)
-  const [loginOpen, setLoginOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const slowTimer = useRef(null)
   // 마지막으로 보낸 예측 요청 번호 (늦게 도착한 옛 응답이 새 결과를 덮지 않게)
   const requestSeq = useRef(0)
 
   useEffect(() => () => clearTimeout(slowTimer.current), [])
-
-  // 제보하려고 로그인했다면, 로그인이 끝나는 대로 제보 창을 연다
-  useEffect(() => {
-    if (authStatus !== 'signedIn' || !(loginOpen || readAfterLogin())) return
-    writeAfterLogin(false)
-    setLoginOpen(false)
-    setReportOpen(true)
-  }, [authStatus]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  function openReport() {
-    if (authStatus === 'signedIn') return setReportOpen(true)
-    writeAfterLogin(true)
-    setLoginOpen(true)
-  }
-
-  function closeLogin() {
-    writeAfterLogin(false)
-    setLoginOpen(false)
-  }
 
   const updateForm = (patch) => setForm((prev) => ({ ...prev, ...patch }))
 
@@ -221,16 +183,8 @@ export default function HomePage() {
 
   return (
     <>
-      <title>JBNU Dormi | 생활관 합격 예측</title>
-      {/* 맨 위: 앱으로 설치하기 안내 (설치할 수 있을 때만 · 이미 앱으로 열었으면 숨김) */}
-      <InstallBanner />
-      {/* 모바일에서는 제목 · 소개를 숨기고 바로 환산점수 계산부터 (HomePage.css) */}
-      <PageHeader
-        className="home-header"
-        title="내 점수로 보는 생활관 합격 가능성"
-        lead="입력하면 환산점수와 호관별 예상 합격률이 바로 나와요."
-      />
-
+      <title>환산점수 계산 | JBNU Dormi</title>
+      {/* 페이지 제목 없이 바로 환산점수 계산부터 */}
       <div className="container home-blocks">
         <section className="home-block" aria-labelledby="block-score">
           <BlockHead id="block-score" title="환산점수 계산" desc="주소지는 JUMP에 등록된 주소 기준이에요." />
@@ -305,34 +259,7 @@ export default function HomePage() {
             </div>
           </div>
         </section>
-
-        <section className="home-block" aria-labelledby="block-report">
-          <BlockHead id="block-report" title="합격 결과 제보" />
-          <div className="report-cta">
-            <p>실제 선발 결과를 알려 주시면 합격선을 더 정확하게 예측할 수 있어요. 불합격 결과도 똑같이 중요해요.</p>
-            <button type="button" className="btn btn-secondary" onClick={openReport}>
-              결과 제보하기
-            </button>
-          </div>
-        </section>
       </div>
-
-      <LoginModal
-        open={loginOpen}
-        reason="결과를 제보하려면 로그인이 필요해요."
-        points={REPORT_LOGIN_POINTS}
-        onClose={closeLogin}
-        onSignIn={signIn}
-        onIdToken={signInWithIdToken}
-      />
-      {user && (
-        <ReportModal
-          open={reportOpen}
-          onClose={() => setReportOpen(false)}
-          userId={user.id}
-          defaults={{ collegeCode: college?.code, gender: form.gender, score: breakdown?.convertedScore, distance: sigungu?.distanceScore }}
-        />
-      )}
     </>
   )
 }

@@ -1,7 +1,7 @@
 {
   "name": "JBNU Dormi",
   "short_name": "JBNU Dormi",
-  "description": "전북대 생활관 합격 예측과 룸메이트 찾기",
+  "description": "전북대 생활관 안내와 환산점수 계산",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

@@ -8,8 +8,6 @@ import { ACTION_LABEL, formatCount, formatKst } from './adminFormat.js'
 const TRENDS = [
   { key: 'scores', title: '점수 계산' },
   { key: 'predictions', title: '합격률 예측 요청' },
-  { key: 'posts', title: '새 룸메이트 글' },
-  { key: 'requests', title: '룸메 신청' },
 ]
 
 export default function AdminOverview({ overview, onGo }) {
@@ -43,22 +41,7 @@ export default function AdminOverview({ overview, onGo }) {
           지금 상황
         </h2>
         <div className="adm-stats-row">
-          <StatTile
-            label="처리 대기 신고"
-            value={o.reportsPending}
-            sub={`전체 신고 ${formatCount(o.reports)}건`}
-            flag={o.reportsPending > 0 ? '확인 필요' : null}
-            onClick={() => onGo('reports')}
-          />
-          <StatTile
-            label="모집 중인 글"
-            value={o.postsOpen}
-            sub={`전체 ${formatCount(o.posts)} · 모집완료 ${formatCount(o.postsClosed)} · 숨김 ${formatCount(o.postsHidden)}`}
-            onClick={() => onGo('posts', { status: 'open' })}
-          />
-          <StatTile label="룸메 신청" value={o.requests} sub={`오늘 ${formatCount(o.requestsToday)}건 · 차단 ${formatCount(o.blocks)}건`} />
-          <StatTile label="사용자" value={o.users} sub={`체크리스트 등록 ${formatCount(o.profiles)}명`} onClick={() => onGo('users')} />
-          <StatTile label="이용 정지 중" value={o.suspended} sub="지금 정지된 사용자" onClick={() => onGo('users', { status: 'suspended' })} />
+          <StatTile label="사용자" value={o.users} sub="구글로 로그인한 계정" />
           <StatTile
             label="오늘 점수 계산"
             value={o.scoresToday}
@@ -70,12 +53,6 @@ export default function AdminOverview({ overview, onGo }) {
             value={o.predictionsToday}
             sub={`전체 ${formatCount(o.predictions)}건`}
             onClick={() => onGo('activity', { status: 'predictions' })}
-          />
-          <StatTile
-            label="합격 결과 제보"
-            value={o.admissionReports}
-            sub={`학습 제외 ${formatCount(o.admissionExcluded)}건`}
-            onClick={() => onGo('admissions')}
           />
         </div>
       </section>
