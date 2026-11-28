@@ -343,3 +343,26 @@
   font-weight: 700;
   color: var(--c-primary-text);
 }
+
+/* 검색 결과가 없을 때 */
+.notices-none {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 16px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  color: var(--c-text-3);
+}
+
+.notices-none strong {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--c-text);
+  word-break: keep-all;
+}
+
+.notices-none p {
+  font-size: 14px;
+}

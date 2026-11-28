@@ -121,15 +121,17 @@ export default function NoticesPage() {
   const searched = typed ? feeds[typed] : null
   // 입력 중이라 아직 서버 결과가 없으면: 지금까지 받아 둔 공지 중에서 바로 거른다
   const waiting = Boolean(typed) && (!searched || searched.status === 'loading')
+  // 서버 검색이 실패하면(서버가 잠깐 안 될 때) 받아 둔 공지 안에서만 찾은 결과를 보여 준다 (맞지 않는 글은 보이지 않게)
+  const offline = Boolean(typed) && searched?.status === 'error'
   const local = useMemo(() => {
-    if (!waiting) return []
+    if (!waiting && !offline) return []
     const pool = new Map()
     for (const f of Object.values(feeds)) for (const n of f.items) pool.set(n.id, n)
     return [...pool.values()].filter((n) => matches(n.title, terms)).sort((a, b) => b.id - a.id)
-  }, [waiting, feeds, terms])
+  }, [waiting, offline, feeds, terms])
 
-  const feed = typed ? (waiting ? { ...emptyFeed(), status: 'ready', items: local, hasMore: false } : searched) : browse
-  const activeKey = typed && !waiting ? typed : ''
+  const feed = typed ? (waiting || offline ? { ...emptyFeed(), status: 'ready', items: local, hasMore: false } : searched) : browse
+  const activeKey = typed && !waiting && !offline ? typed : ''
 
   // 무한 스크롤: 목록 끝 표시가 화면에 가까워지면 다음 10개
   const canLoadMore = !waiting && feed.status === 'ready' && feed.hasMore && !feed.loadingMore && !feed.moreError
@@ -157,8 +159,8 @@ export default function NoticesPage() {
             className="input"
             value={query}
             maxLength={50}
-            placeholder="공지 제목 검색 (예: 충원 여석)"
-            aria-label="공지 제목 검색"
+            placeholder="검색"
+            aria-label="공지 검색"
             enterKeyHint="search"
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -169,16 +171,17 @@ export default function NoticesPage() {
           )}
         </div>
 
-        {typed && (
+        {typed && (waiting || offline || searched?.items.length > 0) && (
           <p className="notices-summary" aria-live="polite">
             {waiting ? (
               <>
-                <span className="spinner" aria-hidden="true" /> 전체 공지에서 찾는 중… (지금까지 본 공지 중 {local.length}개)
+                <span className="spinner" aria-hidden="true" /> 찾는 중…
               </>
-            ) : searched?.status === 'ready' ? (
+            ) : offline ? (
+              '전체 공지에서 찾지 못해 지금까지 본 공지에서만 찾았어요.'
+            ) : searched?.status === 'ready' && searched.items.length > 0 ? (
               <>
-                ‘{typed}’ 검색 결과{' '}
-                <b className="tabular">{(searched.total ?? searched.items.length).toLocaleString('ko-KR')}개</b>
+                검색 결과 <b className="tabular">{(searched.total ?? searched.items.length).toLocaleString('ko-KR')}개</b>
               </>
             ) : null}
           </p>
@@ -212,7 +215,17 @@ export default function NoticesPage() {
         {feed.status === 'ready' && (
           <>
             {feed.items.length === 0 ? (
-              !waiting && <p className="notices-empty">{typed ? '검색어가 들어간 공지가 없어요.' : '공지가 없어요.'}</p>
+              typed ? (
+                !waiting && (
+                  <div className="notices-none" role="status">
+                    <IconSearch width={28} height={28} aria-hidden="true" />
+                    <strong>‘{typed}’ 검색 결과가 없어요</strong>
+                    <p>다른 낱말로 찾아보거나 띄어쓰기를 바꿔 보세요.</p>
+                  </div>
+                )
+              ) : (
+                <p className="notices-empty">공지가 없어요.</p>
+              )
             ) : (
               <ul className="notice-list">
                 {feed.items.map((n) => (
@@ -230,7 +243,7 @@ export default function NoticesPage() {
                 </button>
               </div>
             )}
-            {!waiting && !feed.hasMore && feed.items.length > 0 && (
+            {!waiting && !offline && !feed.hasMore && feed.items.length > 0 && (
               <p className="notices-status">{typed ? '검색 결과를 모두 봤어요.' : '마지막 공지예요.'}</p>
             )}
           </>
