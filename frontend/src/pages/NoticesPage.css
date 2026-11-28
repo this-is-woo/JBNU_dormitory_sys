@@ -276,3 +276,70 @@
 .na-warn {
   color: var(--c-danger);
 }
+
+/* ── 검색 ── */
+.notice-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notice-search .input {
+  padding-left: 42px;
+  padding-right: 40px;
+}
+
+/* 브라우저가 넣는 지우기(×) 대신 우리 버튼 */
+.notice-search .input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.notice-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--c-text-3);
+  pointer-events: none;
+}
+
+.notice-search-clear {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-text-3);
+  cursor: pointer;
+}
+
+.notice-search-clear:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.notices-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -4px;
+  font-size: 14px;
+  color: var(--c-text-2);
+}
+
+.notices-summary b {
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+/* 검색어와 같은 부분 */
+.notice-mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: var(--c-primary-soft);
+  font-weight: 700;
+  color: var(--c-primary-text);
+}

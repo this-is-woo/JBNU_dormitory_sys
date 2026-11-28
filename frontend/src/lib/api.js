@@ -61,11 +61,12 @@ export async function predictAdmission(payload) {
 }
 
 /**
- * 생활관 홈페이지 공지사항 (서버가 1시간마다 새로 읽는다)
+ * 생활관 홈페이지 공지사항 (서버가 1시간마다 새로 읽는다). query 가 있으면 모든 공지의 제목에서 검색 (결과에 total)
  * @returns {Promise<{items: {id:number, number:number|null, title:string, date:string, pinned:boolean, views:number|null, url:string}[], hasMore:boolean, nextOffset:number, fetchedAt:string, source:string}>}
  */
-export async function fetchNotices(offset = 0, limit = 10) {
-  const data = await request(`/api/v1/notices?offset=${offset}&limit=${limit}`)
+export async function fetchNotices(offset = 0, limit = 10, query = '') {
+  const q = query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ''
+  const data = await request(`/api/v1/notices?offset=${offset}&limit=${limit}${q}`)
   if (!Array.isArray(data?.items)) throw new ApiError('공지사항을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
   return data
 }

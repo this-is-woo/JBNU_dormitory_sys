@@ -136,3 +136,64 @@ def test_api(monkeypatch):
         monkeypatch.setattr(notices_router, "board", NoticeBoard(fetch=src))
         bad = client.get("/api/v1/notices")
         assert bad.status_code == 503 and "공지사항" in bad.json()["detail"]
+
+
+def search_pages():
+    # 3쪽: 제목에 낱말을 섞어 검색을 확인
+    titles = {
+        1: ["12차 충원 여석", "기말고사 야간 출입", "충원 합격자 발표", "Room Inspection Notice"] + [f"일반 {i}" for i in range(16)],
+        2: ["11차 충원 여석"] + [f"일반 {i}" for i in range(16, 35)],
+        3: ["2025 충원 합격자발표", "옛 공지"],
+    }
+    pages = {}
+    no = 5000
+    for p in (1, 2, 3):
+        rows = []
+        for t in titles[p]:
+            rows.append({"number": no, "no": no, "title": t, "date": "2026.11.25"})
+            no -= 1
+        pages[p] = rows
+    return pages
+
+
+class SearchSource:
+    def __init__(self):
+        self.pages = search_pages()
+        self.calls = []
+
+    def __call__(self, page):
+        self.calls.append(page)
+        shown = min(page, 3)
+        return page_html(shown, 3, self.pages[shown])
+
+
+def test_search_all_pages_and_terms():
+    src = SearchSource()
+    board = NoticeBoard(fetch=src)
+    r = board.search("충원", 0, 10)
+    assert r["total"] == 4 and [n["title"] for n in r["items"]][0] == "12차 충원 여석"
+    assert sorted(set(src.calls)) == [1, 2, 3]  # 모든 쪽을 읽었다
+    # 띄어 쓴 낱말은 모두 들어가야 (순서 · 붙여 씀 무관)
+    assert [n["title"] for n in board.search("합격자 충원", 0, 10)["items"]] == ["충원 합격자 발표", "2025 충원 합격자발표"]
+    assert board.search("inspection", 0, 10)["total"] == 1  # 대소문자 무시
+    assert board.search("없는말", 0, 10) == {**board.search("없는말", 0, 10), "items": [], "total": 0, "hasMore": False}
+
+
+def test_search_paging_and_index_cache():
+    src = SearchSource()
+    board = NoticeBoard(fetch=src)
+    a = board.search("일반", 0, 10)
+    assert a["total"] == 35 and a["hasMore"] and a["nextOffset"] == 10
+    calls = len(src.calls)
+    b = board.search("일반", 30, 10)
+    assert len(b["items"]) == 5 and not b["hasMore"]
+    assert len(src.calls) == calls  # 6시간 동안은 목록을 다시 만들지 않는다
+
+
+def test_search_api(monkeypatch):
+    monkeypatch.setattr(notices_router, "board", NoticeBoard(fetch=SearchSource()))
+    with TestClient(app) as client:
+        res = client.get("/api/v1/notices", params={"q": "  충원  여석 "})
+        body = res.json()
+        assert res.status_code == 200 and body["total"] == 2 and body["query"] == "충원 여석"
+        assert client.get("/api/v1/notices", params={"q": "가" * 51}).status_code == 422

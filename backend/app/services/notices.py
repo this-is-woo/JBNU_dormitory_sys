@@ -16,6 +16,7 @@ import logging
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from urllib.parse import parse_qs, urlparse
@@ -28,6 +29,7 @@ BASE_URL = "https://likehome.jbnu.ac.kr/home/main/"
 BOARD_URL = BASE_URL + "inner.php?sMenu=D1000"
 SOURCE_PAGE_SIZE = 20
 CACHE_TTL = 60 * 60  # 1시간
+INDEX_TTL = 6 * 60 * 60  # 검색용 전체 제목 목록은 6시간
 TIMEOUT = 8.0
 HEADERS = {"User-Agent": "JBNU-Dormi/1.0 (notice list; +https://jbnu-dormitory-sys.vercel.app)"}
 
@@ -194,6 +196,10 @@ class NoticeBoard:
         self._clock = clock
         self._pages: dict[int, _Page] = {}
         self._lock = threading.Lock()
+        self._index: list[Notice] | None = None
+        self._index_at = 0.0
+        self._index_lock = threading.Lock()
+        self._warming = False
 
     @staticmethod
     def _fetch_http(page: int) -> str:
@@ -230,6 +236,73 @@ class NoticeBoard:
                 raise NoticeSourceError(str(exc)) from exc
             self._pages[1] = _Page(self._clock(), notices, total)
             return list(notices)
+
+    # ── 검색: 모든 쪽의 제목 목록(약 1,300개)을 6시간마다 새로 만들고, 그 안에서 찾는다 ──
+    # 생활관 게시판의 검색은 세션을 쓰는 POST 라 글자를 칠 때마다 따라 쓸 수 없어서 제목 목록을 직접 만든다.
+    # 새 글은 1쪽(1시간마다 새로 읽음)을 덧붙여 바로 찾을 수 있게 한다.
+
+    def _build_index(self) -> list[Notice]:
+        first_notices, _, total = parse_board(self._fetch(1))
+        found: dict[int, Notice] = {n.id: n for n in first_notices}
+
+        def load(page: int) -> list[Notice]:
+            notices, got, _ = parse_board(self._fetch(page))
+            return notices if got == page else []
+
+        # 생활관 서버에 부담을 주지 않게 3개씩만 동시에
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for notices in pool.map(load, range(2, total + 1)):
+                for n in notices:
+                    found.setdefault(n.id, n)
+        return list(found.values())
+
+    def _all(self) -> list[Notice]:
+        with self._index_lock:
+            stale = self._index is None or self._clock() - self._index_at >= INDEX_TTL
+            if stale:
+                try:
+                    self._index = self._build_index()
+                    self._index_at = self._clock()
+                    logger.info("공지 검색 목록을 만들었습니다: %s개", len(self._index))
+                except Exception as exc:
+                    if self._index is None:
+                        raise NoticeSourceError(str(exc)) from exc
+                    logger.warning("공지 검색 목록을 새로 만들지 못해 이전 목록을 씁니다: %s", exc)
+                    self._index_at = self._clock() - INDEX_TTL + 10 * 60  # 10분 뒤 다시 시도
+            index = self._index
+        merged = {n.id: n for n in index}
+        merged.update({n.id: n for n in self._page(1).notices})
+        return sorted(merged.values(), key=lambda n: n.id, reverse=True)
+
+    def warm_index(self) -> None:
+        """검색 목록을 뒤에서 미리 만든다 (공지 탭을 열면 부른다: 첫 검색이 30초쯤 기다리지 않게)"""
+        if self._index is not None or self._warming:
+            return
+        self._warming = True
+
+        def work():
+            try:
+                self._all()
+            except Exception as exc:
+                logger.warning("공지 검색 목록을 미리 만들지 못했습니다: %s", exc)
+            finally:
+                self._warming = False
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def search(self, query: str, offset: int = 0, limit: int = 10) -> dict:
+        """제목에 검색어가 모두 들어간 공지 (띄어 쓴 낱말마다, 대소문자 무시), 최신 글부터 → { items, total, hasMore, nextOffset }"""
+        terms = [t.lower() for t in query.split()]
+        hits = [n for n in self._all() if all(t in n.title.lower() for t in terms)]
+        items = hits[offset : offset + limit]
+        return {
+            "items": [n.as_dict() for n in items],
+            "total": len(hits),
+            "hasMore": offset + len(items) < len(hits),
+            "nextOffset": offset + len(items),
+            "query": query,
+            "source": BOARD_URL,
+        }
 
     def list(self, offset: int = 0, limit: int = 10) -> dict:
         """최신(고정 공지 먼저) 순서로 offset 부터 limit 개 → { items, hasMore, nextOffset, fetchedAt }"""
