@@ -8,6 +8,7 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 // 대신 첫 화면이 뜨고 나서 한가할 때 미리 받아 두므로(prefetchPages), 탭을 눌렀을 때 기다리지 않는다.
 const pages = {
   predict: () => import('./pages/PredictPage.jsx'),
+  notices: () => import('./pages/NoticesPage.jsx'),
   support: () => import('./pages/SupportPage.jsx'),
   policy: () => import('./pages/PolicyPage.jsx'),
   admin: () => import('./pages/AdminPage.jsx'),
@@ -18,7 +19,7 @@ const page = (load, name = 'default') => () => load().then((m) => ({ Component: 
 /** 자주 여는 페이지의 코드를 미리 받아 둔다 (첫 화면이 다 뜬 뒤, 브라우저가 한가할 때) */
 export function prefetchPages() {
   const run = () => {
-    for (const load of [pages.predict, pages.me]) load().catch(() => {})
+    for (const load of [pages.notices, pages.predict, pages.me]) load().catch(() => {})
   }
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 })
   else setTimeout(run, 2000)
@@ -44,6 +45,8 @@ export const router = createBrowserRouter([
           { path: '/', element: <DormsPage /> },
           // 예전 주소 호환: 생활관 안내는 홈으로 옮겼다
           { path: '/dorms', element: toHome },
+          // 생활관 홈페이지 공지사항 (10개씩 이어 불러오기)
+          { path: '/notices', lazy: page(pages.notices) },
           // 환산점수 계산 · 호관별 예상 합격률
           { path: '/predict', lazy: page(pages.predict) },
           // 내 정보: 계정 · 설정 (모바일 하단 탭의 [내 정보])

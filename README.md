@@ -131,7 +131,7 @@ npm run dev
 
 1. <https://supabase.com> 에서 프로젝트 생성 (Region: Northeast Asia (Seoul))
 2. **SQL Editor** 에서 `supabase/migrations/` 의 파일을 이름 순서대로 실행
-   (`20260926000000_init.sql` → `20260927000000_roommates.sql` → `20260928000000_roommates_public_read.sql` → `20260929000000_score_submissions.sql` → `20260930000000_admission_reports.sql` → `20261001000000_roommate_comments.sql` → `20261002000000_roommate_profiles.sql` → `20261003000000_prediction_logs_emd_optional.sql` → `20261004000000_official_2026_and_comment_profiles.sql` → `20261005000000_roommate_semester.sql` → `20261006000000_roommate_requests.sql` → `20261007000000_roommate_blocks_replies.sql` → `20261008000000_roommate_reports.sql` → `20261009000000_prediction_logs_gender.sql` → `20261010000000_admin.sql` → `20261011000000_request_guard.sql` → `20261012000000_score_gender_gpa_stats.sql` → `20261013000000_site_settings.sql` → `20261014000000_checklist_v5.sql` → `20261015000000_roommate_match_sort.sql` → `20261016000000_roommate_recruit_semester.sql` → `20261017000000_admission_distance_score.sql` → `20261018000000_score_client_key.sql` → `20261019000000_match_seat_different.sql` → `20261020000000_roommate_chat.sql` → `20261021000000_roommate_chat_actions.sql` → `20261022000000_roommate_chat_leave.sql` → `20261023000000_roommate_chat_keep_on_post_delete.sql` → `20261024000000_chat_push.sql` → `20261025000000_chat_push_first_message.sql` → `20261026000000_roommate_posts_public_read.sql` → `20261027000000_roommate_room_type.sql` → `20261028000000_roommate_chat_quiet_leave.sql` → `20261029000000_roommate_post_room.sql` → `20261030000000_roommate_alerts.sql` → `20261031000000_admin_first_scores.sql`)
+   (`20260926000000_init.sql` → `20260927000000_roommates.sql` → `20260928000000_roommates_public_read.sql` → `20260929000000_score_submissions.sql` → `20260930000000_admission_reports.sql` → `20261001000000_roommate_comments.sql` → `20261002000000_roommate_profiles.sql` → `20261003000000_prediction_logs_emd_optional.sql` → `20261004000000_official_2026_and_comment_profiles.sql` → `20261005000000_roommate_semester.sql` → `20261006000000_roommate_requests.sql` → `20261007000000_roommate_blocks_replies.sql` → `20261008000000_roommate_reports.sql` → `20261009000000_prediction_logs_gender.sql` → `20261010000000_admin.sql` → `20261011000000_request_guard.sql` → `20261012000000_score_gender_gpa_stats.sql` → `20261013000000_site_settings.sql` → `20261014000000_checklist_v5.sql` → `20261015000000_roommate_match_sort.sql` → `20261016000000_roommate_recruit_semester.sql` → `20261017000000_admission_distance_score.sql` → `20261018000000_score_client_key.sql` → `20261019000000_match_seat_different.sql` → `20261020000000_roommate_chat.sql` → `20261021000000_roommate_chat_actions.sql` → `20261022000000_roommate_chat_leave.sql` → `20261023000000_roommate_chat_keep_on_post_delete.sql` → `20261024000000_chat_push.sql` → `20261025000000_chat_push_first_message.sql` → `20261026000000_roommate_posts_public_read.sql` → `20261027000000_roommate_room_type.sql` → `20261028000000_roommate_chat_quiet_leave.sql` → `20261029000000_roommate_post_room.sql` → `20261030000000_roommate_alerts.sql` → `20261031000000_admin_first_scores.sql` → `20261101000000_notice_alerts.sql`)
    (룸메이트 찾기 · 채팅 · 합격 결과 제보는 없앴지만, 관리자 함수들이 그 테이블을 참조하므로 마이그레이션은 그대로 순서대로 실행합니다. 테이블은 비어 있거나 예전 데이터만 남고 화면에서는 쓰지 않습니다.)
 3. **Project Settings → API Keys** 에서 확인
    - Project URL
@@ -193,6 +193,37 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - 링크 미리보기 카드는 `frontend/index.html` 의 og 태그와 `frontend/public/og/og-image.png`(1200×630)입니다. **도메인을 바꾸면 og:image 주소도 바꿔 주세요** (절대 주소여야 합니다).
 - 카카오톡은 미리보기를 한동안 저장해 둡니다. 그림을 바꿨는데 예전 카드가 보이면 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 주소를 넣고 [캐시 초기화]를 누르세요.
 
+### ⑥ 공지 키워드 알림 (선택)
+
+공지사항 탭에서 키워드(최대 10개)를 등록한 기기로, 새 공지 제목에 키워드가 들어 있으면 휴대폰 알림을 보냅니다. 로그인은 필요 없습니다.
+흐름: **Supabase pg_cron (매시 7분) → Render `/api/v1/notice-alerts/run` → 생활관 공지 1쪽을 새로 읽기 → 마지막으로 본 공지보다 새 글 · 키워드 비교 → 웹 푸시 → 서비스 워커(`frontend/public/sw.js`)**.
+아래를 마치기 전에는 키워드 칸이 보이지 않거나(공개 키 없음) 알림이 가지 않을 뿐, 다른 기능은 그대로 동작합니다.
+
+1. **키 한 쌍**: 내 컴퓨터 터미널에서 `npx web-push generate-vapid-keys` (예전에 만든 키가 있으면 그대로 써도 됩니다). **Private Key 는 Render 환경변수에만** 넣고 저장소 · 채팅 · 프런트엔드에는 넣지 않습니다.
+2. **마이그레이션** `20261101000000_notice_alerts.sql` 실행 (SQL Editor). pg_cron 을 켜고 매시 7분 예약까지 만듭니다.
+   - 실행 결과에 "pg_cron 을 켤 수 없어" 안내가 나오면 Dashboard → **Database → Extensions → pg_cron** 을 켠 뒤 이 파일을 다시 실행합니다.
+3. **Render 환경변수** (Environment): `VAPID_PUBLIC_KEY` = Public Key · `VAPID_PRIVATE_KEY` = Private Key · `NOTICE_JOB_SECRET` = 긴 임의 문자열 (예: `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`) · (선택) `VAPID_SUBJECT` (기본 `mailto:thisiswoo04@gmail.com`)
+4. **DB 에 백엔드 주소와 비밀 값 등록** (SQL Editor, 비밀 값만 바꿔서 실행 — 이 SQL 은 저장소에 두지 않습니다):
+   ```sql
+   insert into private.app_secrets (key, value) values
+     ('notice_job_url', 'https://jbnu-dormitory-sys.onrender.com/api/v1/notice-alerts/run'),
+     ('notice_job_secret', '<3번 NOTICE_JOB_SECRET 과 같은 값>')
+   on conflict (key) do update set value = excluded.value;
+   ```
+5. **Vercel 환경변수** `VITE_VAPID_PUBLIC_KEY` = Public Key (Production 체크) → **다시 배포**
+6. **확인**: 관리자 페이지 → **[알림]** 탭
+   - 상태에 경고가 없어야 합니다 (알림 키 · 예약 비밀 값). [이 기기로 테스트 알림] → 폰 상단에 알림이 오면 성공
+   - 공지사항 탭에서 키워드를 등록한 뒤 [최근 공지로 미리 보내기] → 최근 공지 중 키워드에 걸리는 글 하나가 [미리 보기]로 옵니다
+   - [지금 확인]: 처음 한 번은 지금까지의 공지를 "이미 본 것"으로 기록만 합니다 (옛 공지로 알림이 쏟아지지 않게). 그다음부터 새 공지만 보냅니다.
+   - 아이폰은 Safari → [공유] → [홈 화면에 추가]로 설치한 앱에서만 받습니다 (iOS 16.4 이상)
+   - 예약이 도는지: `select * from cron.job_run_details order by start_time desc limit 5;` · 백엔드 호출 결과: `select * from net._http_response order by created desc limit 5;` · 자세한 오류는 Render → Logs
+
+동작 방식
+- 키워드는 대소문자 · 띄어쓰기를 무시하고 제목에서 찾습니다 ("합격자 발표" = "합격자발표"). 한 번 확인에 한 기기로 최대 3개.
+- 알림: 제목 "새 공지 · 충원", 본문은 공지 제목. 누르면 생활관 홈페이지 원문이 열립니다.
+- 키워드를 모두 지우거나 [알림 끄기]를 누르면 그 기기의 등록이 지워지고, 알림을 끈 · 앱을 지운 기기는 다음 발송 때 자동으로 지워집니다.
+- 표: `notice_subscriptions`(기기 · 키워드, 직접 접근 불가 · `save/get/delete_notice_subscription` 함수로만) · `notice_alert_state`(마지막으로 본 공지 번호 · 실행 결과)
+
 ## 화면 구성
 
 - **홈(`/`) = 생활관 안내**: 호관 소개 · 생활관비 · 식당 시간 등. 예전 주소 `/dorms` 는 홈으로 옮겨 갑니다.
@@ -239,6 +270,7 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - **학점 통계**: 점수 계산 기록으로 단과대학별 학점의 건수·평균·중앙값·가운데 50%(하위 25%~상위 25%)·최저·최고. 기간(전체/90/30/7일)·성별·"같은 IP 는 최근 1건만"으로 보기, 분포 차트 + 표
   (기록은 계산 단위라 같은 사람이 여러 번 계산하면 여러 건. 5건 미만인 단과대학은 흐리게 표시)
 - **설정**: 후원 메뉴(개발자 삼각김밥 사주기) 켜기/끄기. 끄면 헤더·모바일 메뉴·하단에서 사라지고 `/support` 는 없는 페이지로 보임
+- **알림**: 공지 키워드 알림의 상태(알림 키 · 예약 비밀 값 설정 여부, 알림을 켠 기기 수, 마지막 확인 시각과 결과), [지금 확인] · [이 기기로 테스트 알림] · [최근 공지로 미리 보내기]. 관리자인지는 서버(Render)가 Supabase 로그인 토큰과 `admins` 테이블로 다시 확인합니다.
 - **기록**: 관리 기록, 점수 계산 기록(성별 · IP 키와 같은 키의 기록 수, 키를 누르면 그 키만), 예측 요청 기록 (최신순, 한국 시간 · 연도 두 자리). 쪽 번호 사이의 … 를 누르면 쪽 번호를 직접 입력
 - **IP 키**: IP 주소는 저장하지 않고, DB 트리거가 요청 헤더의 IP 에 비밀 값(`private.app_secrets`, API 로 못 읽음)을 섞어 SHA-256 으로 바꾼 앞 10글자만 남깁니다. 같은 IP 면 같은 키라 반복 기록을 묶어 볼 수 있지만 키로 IP 를 되찾을 수는 없습니다.
 - 데모 모드(Supabase 미연결)에서는 개발 서버(`npm run dev`)에서 데모 계정으로 로그인하면 관리자 페이지를 볼 수 있고, 이 브라우저의 데이터로 동작합니다.

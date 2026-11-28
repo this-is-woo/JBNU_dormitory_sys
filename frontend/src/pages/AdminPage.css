@@ -1428,3 +1428,21 @@
     border-radius: 14px;
   }
 }
+
+/* ── 공지 키워드 알림 ── */
+.adm-alerts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.adm-alerts-result {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+.adm-alerts-note {
+  font-size: 12px;
+  color: var(--c-text-3);
+}

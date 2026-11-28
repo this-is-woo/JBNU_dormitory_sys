@@ -18,14 +18,14 @@ function errorMessage(body, status) {
   return `요청을 처리하지 못했습니다. (HTTP ${status})`
 }
 
-async function request(path, { timeout = DEFAULT_TIMEOUT_MS, body, ...options } = {}) {
+async function request(path, { timeout = DEFAULT_TIMEOUT_MS, body, headers, ...options } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       signal: controller.signal,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body ? JSON.stringify(body) : undefined,
     })
     const data = await res.json().catch(() => null)
@@ -59,3 +59,34 @@ export async function predictAdmission(payload) {
   }
   return data
 }
+
+/**
+ * 생활관 홈페이지 공지사항 (서버가 1시간마다 새로 읽는다)
+ * @returns {Promise<{items: {id:number, number:number|null, title:string, date:string, pinned:boolean, views:number|null, url:string}[], hasMore:boolean, nextOffset:number, fetchedAt:string, source:string}>}
+ */
+export async function fetchNotices(offset = 0, limit = 10) {
+  const data = await request(`/api/v1/notices?offset=${offset}&limit=${limit}`)
+  if (!Array.isArray(data?.items)) throw new ApiError('공지사항을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+  return data
+}
+
+// ── 관리자: 공지 키워드 알림 (backend/app/routers/notice_alerts.py) ──
+// 서버가 Supabase 로그인 토큰과 admins 테이블로 관리자인지 다시 확인한다.
+async function adminRequest(path, options = {}) {
+  const { isSupabaseConfigured } = await import('../config.js')
+  if (!isSupabaseConfigured) throw new ApiError('데모에서는 서버 알림을 쓸 수 없어요. Supabase 를 연결해 주세요.')
+  const { supabase } = await import('./supabase.js')
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new ApiError('관리자로 다시 로그인해 주세요.', 401)
+  return request(path, { ...options, headers: { Authorization: `Bearer ${token}` } })
+}
+
+/** 상태: { pushConfigured, jobConfigured, subscriptions, state: { last_notice_id, last_run_at, last_result } } */
+export const fetchNoticeAlertStatus = () => adminRequest('/api/v1/admin/notice-alerts/status')
+/** 지금 바로 한 번 확인 · 발송 → 결과 */
+export const runNoticeAlertsNow = () => adminRequest('/api/v1/admin/notice-alerts/run', { method: 'POST' })
+/** 이 기기로 테스트 알림 → { status } */
+export const sendTestPush = (subscription) => adminRequest('/api/v1/admin/notice-alerts/test', { method: 'POST', body: { subscription } })
+/** 이 기기의 키워드로 최근 공지 하나 미리 보내기 → { keywords, matched, status } */
+export const sendPreviewPush = (subscription) => adminRequest('/api/v1/admin/notice-alerts/preview', { method: 'POST', body: { subscription } })

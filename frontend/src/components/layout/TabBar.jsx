@@ -1,17 +1,18 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router'
-import { IconCalculator, IconHome, IconUser } from '../common/Icons.jsx'
+import { IconCalculator, IconClipboard, IconHome, IconUser } from '../common/Icons.jsx'
 import './TabBar.css'
 
 const TABS = [
   { to: '/', label: '홈', Icon: IconHome, end: true },
+  { to: '/notices', label: '공지사항', Icon: IconClipboard },
   { to: '/predict', label: '환산점수 계산', Icon: IconCalculator },
   { to: '/me', label: '내 정보', Icon: IconUser },
 ]
 
 /**
- * 모바일 하단 탭 바: 홈(생활관 안내) · 환산점수 계산 · 내 정보 (760px 이하에서만 보인다)
+ * 모바일 하단 탭 바: 홈(생활관 안내) · 공지사항 · 환산점수 계산 · 내 정보 (760px 이하에서만 보인다)
  * 헤더는 backdrop-filter 때문에 fixed 위치의 기준이 되므로, body 에 따로 그린다.
  */
 export default function TabBar() {

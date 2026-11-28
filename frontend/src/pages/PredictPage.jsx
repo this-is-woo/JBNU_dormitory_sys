@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconAlert, IconChevronRight } from '../components/common/Icons.jsx'
 import AiGate from '../components/predict/AiGate.jsx'
+import CutoffBoard from '../components/predict/CutoffBoard.jsx'
 import PredictionResult from '../components/predict/PredictionResult.jsx'
 import { FormulaDisplay } from '../components/predict/ScoreFormula.jsx'
 import ScoreInputTable from '../components/predict/ScoreInputTable.jsx'
@@ -214,6 +215,11 @@ export default function PredictPage() {
           <AiGate unlocked={acknowledged} onUnlock={acknowledge}>
             <PredictionResult result={result} onRetry={() => payload && runPrediction(payload)} />
           </AiGate>
+        </section>
+
+        <section className="home-block" aria-labelledby="block-cutoffs">
+          <BlockHead id="block-cutoffs" title="연도별 커트라인" desc="생활관 홈페이지에 공개된 지난 선발 결과예요." />
+          <CutoffBoard collegeCode={form.collegeCode} />
         </section>
 
         <section className="home-block" aria-labelledby="block-rules">

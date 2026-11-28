@@ -1,0 +1,211 @@
+/* 연도별 커트라인: 표는 담백하게 (학년마다 세로 구분선, 내 단과대학 줄 강조) */
+.co-board {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.co-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.co-lead {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+.co-lead b {
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+.co-sections {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+}
+
+.co-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.co-section h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.co-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--c-success-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-success);
+}
+
+.co-extra {
+  font-size: 14px;
+  color: var(--c-text-2);
+}
+
+.co-text {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--c-surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* 표: 좁은 화면에서는 가로로 밀고, 첫 칸은 고정 */
+.co-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  -webkit-overflow-scrolling: touch;
+}
+
+.co-scroll:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+}
+
+.co-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.co-table th,
+.co-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--c-border);
+  text-align: center;
+}
+
+.co-table tbody tr:last-child th,
+.co-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.co-table thead th {
+  background: var(--c-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+/* 학년 묶음마다 왼쪽 구분선 (남 칸 앞) */
+.co-table th.co-m,
+.co-table td.co-m {
+  border-left: 1px solid var(--c-border);
+}
+
+.co-table thead tr:first-child th + th {
+  border-left: 1px solid var(--c-border);
+}
+
+/* 지역 · 호관 이름처럼 긴 글자는 줄을 바꿔 휴대폰 폭 안에 들어오게 */
+.co-table.is-simple th,
+.co-table.is-simple td {
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.co-table.is-simple td {
+  min-width: 96px;
+}
+
+.co-table.is-simple th.co-stick {
+  min-width: 84px;
+  max-width: 120px;
+}
+
+.co-stick {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--c-bg);
+  text-align: left !important;
+  font-weight: 500;
+  box-shadow: 1px 0 0 var(--c-border);
+}
+
+.co-table thead .co-stick {
+  background: var(--c-surface);
+}
+
+/* 내 단과대학 줄 */
+.co-table tr.is-mine th,
+.co-table tr.is-mine td {
+  background: var(--c-primary-soft);
+}
+
+.co-table tr.is-mine th {
+  font-weight: 700;
+  color: var(--c-primary-text);
+}
+
+.co-pass {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-success);
+}
+
+.co-unassigned {
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+
+.co-none {
+  color: var(--c-text-3);
+}
+
+.co-tie {
+  margin-left: 1px;
+  font-weight: 700;
+  color: var(--c-danger);
+}
+
+.co-empty {
+  display: inline-block;
+  min-width: 1em;
+}
+
+.co-notes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--c-text-3);
+}
+
+.co-foot {
+  display: grid;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--c-text-3);
+}
+
+.co-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  color: var(--c-text-2);
+}

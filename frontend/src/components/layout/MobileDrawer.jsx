@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { NavLink } from 'react-router'
 import { authMode } from '../../hooks/useAuth.js'
-import { IconBuilding, IconCalculator, IconChevronRight, IconClose, IconLogout, IconOnigiri, IconShield } from '../common/Icons.jsx'
+import { IconBuilding, IconCalculator, IconClipboard, IconChevronRight, IconClose, IconLogout, IconOnigiri, IconShield } from '../common/Icons.jsx'
 import './MobileDrawer.css'
 
-const NAV_ICONS = { '/': IconBuilding, '/predict': IconCalculator }
+const NAV_ICONS = { '/': IconBuilding, '/notices': IconClipboard, '/predict': IconCalculator }
 
 // 후원 페이지는 페이지 목록이 아니라 맨 아래 '후원' 칸에 따로 둔다
 const SUPPORT_PATH = '/support'

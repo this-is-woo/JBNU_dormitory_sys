@@ -10,6 +10,7 @@ import './Header.css'
 
 export const NAV_ITEMS = [
   { to: '/', label: '생활관 안내', end: true },
+  { to: '/notices', label: '공지사항' },
   { to: '/predict', label: '환산점수 계산' },
   { to: '/support', label: '개발자 삼각김밥 사주기' },
 ]

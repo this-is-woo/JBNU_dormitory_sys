@@ -1,0 +1,278 @@
+/* 공지사항: 한 줄에 제목 · 날짜. 고정 공지는 [공지] 표시 */
+.notices-page {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 48px;
+}
+
+.notice-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--c-border);
+}
+
+.notice-list > li {
+  border-bottom: 1px solid var(--c-border);
+}
+
+.notice-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 4px;
+  color: var(--c-text);
+  text-decoration: none;
+}
+
+.notice-item:hover .notice-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notice-item:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.notice-title {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.notice-item.is-pinned .notice-title {
+  font-weight: 600;
+}
+
+.notice-badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--c-primary-soft);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+  color: var(--c-primary-text);
+}
+
+.notice-meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--c-text-3);
+}
+
+.notice-skeleton {
+  height: 56px;
+  background: linear-gradient(90deg, transparent, var(--c-surface), transparent);
+}
+
+.notices-sentinel {
+  height: 1px;
+}
+
+.notices-status,
+.notices-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--c-text-3);
+}
+
+.notices-fallback {
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .notice-item {
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 0;
+  }
+}
+
+/* ── 키워드 알림 칸 ── */
+.na-card {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.na-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c-primary-soft);
+  color: var(--c-primary-text);
+}
+
+.na-card.is-help .na-icon {
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+}
+
+.na-body {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--c-text-2);
+}
+
+.na-body > strong,
+.na-head strong {
+  font-size: 15px;
+  color: var(--c-text);
+}
+
+.na-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.na-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.na-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--c-success-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-success);
+}
+
+.na-chips,
+.na-suggest ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.na-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+  background: var(--c-bg);
+  font-size: 13px;
+  color: var(--c-text);
+}
+
+.na-chip.is-removable {
+  padding-right: 4px;
+}
+
+.na-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-text-3);
+  cursor: pointer;
+}
+
+.na-chip button:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.na-editor {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.na-input {
+  display: flex;
+  gap: 8px;
+}
+
+.na-input .btn {
+  height: 46px;
+}
+
+.na-input .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.na-suggest {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+
+.na-suggest-btn {
+  padding: 4px 10px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--c-text-2);
+  cursor: pointer;
+}
+
+.na-suggest-btn:hover {
+  border-style: solid;
+  color: var(--c-text);
+}
+
+.na-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.na-off {
+  margin-right: auto;
+  color: var(--c-danger);
+}
+
+.na-warn,
+.na-message {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+
+.na-warn {
+  color: var(--c-danger);
+}
