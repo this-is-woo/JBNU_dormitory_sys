@@ -131,7 +131,7 @@ npm run dev
 
 1. <https://supabase.com> 에서 프로젝트 생성 (Region: Northeast Asia (Seoul))
 2. **SQL Editor** 에서 `supabase/migrations/` 의 파일을 이름 순서대로 실행
-   (`20260926000000_init.sql` → `20260927000000_roommates.sql` → `20260928000000_roommates_public_read.sql` → `20260929000000_score_submissions.sql` → `20260930000000_admission_reports.sql` → `20261001000000_roommate_comments.sql` → `20261002000000_roommate_profiles.sql` → `20261003000000_prediction_logs_emd_optional.sql` → `20261004000000_official_2026_and_comment_profiles.sql` → `20261005000000_roommate_semester.sql` → `20261006000000_roommate_requests.sql` → `20261007000000_roommate_blocks_replies.sql` → `20261008000000_roommate_reports.sql` → `20261009000000_prediction_logs_gender.sql` → `20261010000000_admin.sql` → `20261011000000_request_guard.sql` → `20261012000000_score_gender_gpa_stats.sql` → `20261013000000_site_settings.sql` → `20261014000000_checklist_v5.sql` → `20261015000000_roommate_match_sort.sql` → `20261016000000_roommate_recruit_semester.sql` → `20261017000000_admission_distance_score.sql` → `20261018000000_score_client_key.sql` → `20261019000000_match_seat_different.sql` → `20261020000000_roommate_chat.sql` → `20261021000000_roommate_chat_actions.sql` → `20261022000000_roommate_chat_leave.sql` → `20261023000000_roommate_chat_keep_on_post_delete.sql` → `20261024000000_chat_push.sql` → `20261025000000_chat_push_first_message.sql` → `20261026000000_roommate_posts_public_read.sql` → `20261027000000_roommate_room_type.sql` → `20261028000000_roommate_chat_quiet_leave.sql` → `20261029000000_roommate_post_room.sql` → `20261030000000_roommate_alerts.sql` → `20261031000000_admin_first_scores.sql` → `20261101000000_notice_alerts.sql`)
+   (`20260926000000_init.sql` → `20260927000000_roommates.sql` → `20260928000000_roommates_public_read.sql` → `20260929000000_score_submissions.sql` → `20260930000000_admission_reports.sql` → `20261001000000_roommate_comments.sql` → `20261002000000_roommate_profiles.sql` → `20261003000000_prediction_logs_emd_optional.sql` → `20261004000000_official_2026_and_comment_profiles.sql` → `20261005000000_roommate_semester.sql` → `20261006000000_roommate_requests.sql` → `20261007000000_roommate_blocks_replies.sql` → `20261008000000_roommate_reports.sql` → `20261009000000_prediction_logs_gender.sql` → `20261010000000_admin.sql` → `20261011000000_request_guard.sql` → `20261012000000_score_gender_gpa_stats.sql` → `20261013000000_site_settings.sql` → `20261014000000_checklist_v5.sql` → `20261015000000_roommate_match_sort.sql` → `20261016000000_roommate_recruit_semester.sql` → `20261017000000_admission_distance_score.sql` → `20261018000000_score_client_key.sql` → `20261019000000_match_seat_different.sql` → `20261020000000_roommate_chat.sql` → `20261021000000_roommate_chat_actions.sql` → `20261022000000_roommate_chat_leave.sql` → `20261023000000_roommate_chat_keep_on_post_delete.sql` → `20261024000000_chat_push.sql` → `20261025000000_chat_push_first_message.sql` → `20261026000000_roommate_posts_public_read.sql` → `20261027000000_roommate_room_type.sql` → `20261028000000_roommate_chat_quiet_leave.sql` → `20261029000000_roommate_post_room.sql` → `20261030000000_roommate_alerts.sql` → `20261031000000_admin_first_scores.sql` → `20261101000000_notice_alerts.sql` → `20261202000000_notices_table.sql`)
    (룸메이트 찾기 · 채팅 · 합격 결과 제보는 없앴지만, 관리자 함수들이 그 테이블을 참조하므로 마이그레이션은 그대로 순서대로 실행합니다. 테이블은 비어 있거나 예전 데이터만 남고 화면에서는 쓰지 않습니다.)
 3. **Project Settings → API Keys** 에서 확인
    - Project URL
@@ -224,10 +224,20 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - 키워드를 모두 지우거나 [알림 끄기]를 누르면 그 기기의 등록이 지워지고, 알림을 끈 · 앱을 지운 기기는 다음 발송 때 자동으로 지워집니다.
 - 표: `notice_subscriptions`(기기 · 키워드, 직접 접근 불가 · `save/get/delete_notice_subscription` 함수로만) · `notice_alert_state`(마지막으로 본 공지 번호 · 실행 결과)
 
+### ⑦ 공지 목록을 DB 에 저장 (공지 탭 · 검색을 빠르게)
+
+공지 탭은 Supabase 의 `notices` 표를 브라우저에서 바로 읽습니다 (목록 · 검색 모두 0.1초 안팎). 표가 비어 있으면 예전처럼 서버(Render)가 생활관 홈페이지를 그때그때 읽습니다 (느림: 첫 검색 30초쯤).
+표는 ⑥의 1시간마다 예약이 채웁니다: **새 공지는 1쪽만 읽어 매시간 · 전체(약 65쪽)는 하루 한 번 다시 읽어 지워진 글 정리**.
+
+1. **마이그레이션** `20261202000000_notices_table.sql` 실행 (SQL Editor)
+2. ⑥의 3 · 4번(`NOTICE_JOB_SECRET` · `private.app_secrets`)이 되어 있어야 1시간마다 채워집니다. 알림 키(VAPID)는 없어도 됩니다.
+3. **처음 채우기**: 관리자 페이지 → **[알림]** → [지금 확인] (약 30초). "저장된 공지" 가 1,300개쯤이면 끝. 이때부터 공지 탭이 표를 읽습니다.
+- 표: `notices`(글 번호 · 제목 · 등록일 · 고정 여부, 누구나 읽기만 · 쓰기는 서버만) · `notice_sync_state`(마지막으로 채운 시각 · 결과, 직접 접근 불가)
+
 ## 화면 구성
 
 - **홈(`/`) = 생활관 안내**: 호관 소개 · 생활관비 · 식당 시간 등. 예전 주소 `/dorms` 는 홈으로 옮겨 갑니다.
-- **공지사항(`/notices`)**: 생활관 홈페이지 공지를 10개씩 이어 불러오기(서버가 1시간마다 새로 읽음). **검색**: 글자를 치는 즉시 받아 둔 목록을 거르고, 입력을 멈추면 서버가 모든 공지(약 1,300개)의 제목에서 찾아 채웁니다. 띄어 쓴 낱말이 모두 들어간 글을 최신순으로, 일치하는 부분은 색으로 표시. 서버의 전체 제목 목록은 6시간마다 새로 만들고(처음 만들 때 30초쯤, 공지 탭을 열면 미리 만들기 시작), 새 글은 1쪽을 덧붙여 바로 찾습니다.
+- **공지사항(`/notices`)**: 생활관 홈페이지 공지를 10개씩 이어 불러오기. Supabase `notices` 표(⑦, 1시간마다 채움)를 바로 읽고, 지난번 첫 10개는 기기에 남겨 두어 다시 열면 기다림 없이 보입니다. **검색**: 글자를 치는 즉시 받아 둔 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채웁니다. 띄어 쓴 낱말이 모두 들어간 글을 최신순으로, 일치하는 부분은 색으로 표시. 표가 비어 있으면 서버(Render)가 생활관 홈페이지에서 직접 찾습니다.
 - **환산점수 계산(`/predict`)**: 페이지 제목 없이 바로 점수 입력표 → 호관별 예상 합격률 → 계산 방법.
 - **내 정보(`/me`)**: 설정(테마 · 애니메이션 줄이기 · 앱 설치 · 공유 · 약관). 로그인은 관리자만 씁니다.
 - 모바일 하단 탭: 홈 · 환산점수 계산 · 내 정보
@@ -271,7 +281,7 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - **학점 통계**: 점수 계산 기록으로 단과대학별 학점의 건수·평균·중앙값·가운데 50%(하위 25%~상위 25%)·최저·최고. 기간(전체/90/30/7일)·성별·"같은 IP 는 최근 1건만"으로 보기, 분포 차트 + 표
   (기록은 계산 단위라 같은 사람이 여러 번 계산하면 여러 건. 5건 미만인 단과대학은 흐리게 표시)
 - **설정**: 후원 메뉴(개발자 삼각김밥 사주기) 켜기/끄기. 끄면 헤더·모바일 메뉴·하단에서 사라지고 `/support` 는 없는 페이지로 보임
-- **알림**: 공지 키워드 알림의 상태(알림 키 · 예약 비밀 값 설정 여부, 알림을 켠 기기 수, 마지막 확인 시각과 결과), [지금 확인] · [이 기기로 테스트 알림] · [최근 공지로 미리 보내기]. 관리자인지는 서버(Render)가 Supabase 로그인 토큰과 `admins` 테이블로 다시 확인합니다.
+- **알림**: 공지 키워드 알림의 상태(알림 키 · 예약 비밀 값 설정 여부, 알림을 켠 기기 수, 마지막 확인 시각과 결과), 저장된 공지 수 · 마지막 채움(⑦), [지금 확인] · [이 기기로 테스트 알림] · [최근 공지로 미리 보내기]. 관리자인지는 서버(Render)가 Supabase 로그인 토큰과 `admins` 테이블로 다시 확인합니다.
 - **기록**: 관리 기록, 점수 계산 기록(성별 · IP 키와 같은 키의 기록 수, 키를 누르면 그 키만), 예측 요청 기록 (최신순, 한국 시간 · 연도 두 자리). 쪽 번호 사이의 … 를 누르면 쪽 번호를 직접 입력
 - **IP 키**: IP 주소는 저장하지 않고, DB 트리거가 요청 헤더의 IP 에 비밀 값(`private.app_secrets`, API 로 못 읽음)을 섞어 SHA-256 으로 바꾼 앞 10글자만 남깁니다. 같은 IP 면 같은 키라 반복 기록을 묶어 볼 수 있지만 키로 IP 를 되찾을 수는 없습니다.
 - 데모 모드(Supabase 미연결)에서는 개발 서버(`npm run dev`)에서 데모 계정으로 로그인하면 관리자 페이지를 볼 수 있고, 이 브라우저의 데이터로 동작합니다.

@@ -83,10 +83,11 @@ async function adminRequest(path, options = {}) {
   return request(path, { ...options, headers: { Authorization: `Bearer ${token}` } })
 }
 
-/** 상태: { pushConfigured, jobConfigured, subscriptions, state: { last_notice_id, last_run_at, last_result } } */
+/** 상태: { pushConfigured, jobConfigured, subscriptions, state: { last_notice_id, last_run_at, last_result }, sync: { count, synced_at, last_result } | null } */
 export const fetchNoticeAlertStatus = () => adminRequest('/api/v1/admin/notice-alerts/status')
 /** 지금 바로 한 번 확인 · 발송 → 결과 */
-export const runNoticeAlertsNow = () => adminRequest('/api/v1/admin/notice-alerts/run', { method: 'POST' })
+// 처음(또는 하루 한 번)은 공지 전체를 다시 읽어 30초쯤 걸린다
+export const runNoticeAlertsNow = () => adminRequest('/api/v1/admin/notice-alerts/run', { method: 'POST', timeout: 120_000 })
 /** 이 기기로 테스트 알림 → { status } */
 export const sendTestPush = (subscription) => adminRequest('/api/v1/admin/notice-alerts/test', { method: 'POST', body: { subscription } })
 /** 이 기기의 키워드로 최근 공지 하나 미리 보내기 → { keywords, matched, status } */

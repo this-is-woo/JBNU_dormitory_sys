@@ -3,17 +3,53 @@ import { useSearchParams } from 'react-router'
 import { IconAlert, IconClose, IconExternal, IconSearch } from '../components/common/Icons.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import NoticeAlerts from '../components/notices/NoticeAlerts.jsx'
-import { OFFICIAL_DORM_URL } from '../config.js'
-import { fetchNotices } from '../lib/api.js'
+import { OFFICIAL_DORM_URL, isSupabaseConfigured } from '../config.js'
+import { loadNotices } from '../lib/notices.js'
 import './NoticesPage.css'
 
 const PAGE_SIZE = 10
-const SEARCH_DELAY_MS = 250 // 입력을 멈추고 이만큼 지나면 서버에서 전체 공지를 찾는다
+const SEARCH_DELAY_MS = 150 // 입력을 멈추고 이만큼 지나면 전체 공지에서 찾는다
+const SNAPSHOT_KEY = 'jbnu-dorm:notices-first' // 지난번 첫 10개: 다시 열면 바로 보여 주고 뒤에서 새로 받는다
 const SOURCE_URL = `${OFFICIAL_DORM_URL}/home/main/inner.php?sMenu=D1000`
 
 // 이번 방문 동안 불러온 목록 (다른 탭에 다녀와도 처음부터 다시 받지 않게). 키: 검색어 ('' = 전체)
 const feedCache = new Map()
 const emptyFeed = () => ({ status: 'loading', items: [], hasMore: true, nextOffset: 0, total: null, loadingMore: false, moreError: false })
+
+function readSnapshot() {
+  try {
+    const items = JSON.parse(localStorage.getItem(SNAPSHOT_KEY))
+    if (Array.isArray(items) && items.length && items.every((n) => n?.id && n.title && n.date && n.url)) {
+      // stale: 화면에는 바로 보이지만 새로 받기 전이라 이어 불러오지 않는다
+      return { ...emptyFeed(), status: 'ready', items, nextOffset: items.length, stale: true }
+    }
+  } catch {
+    // 저장소를 못 쓰는 환경 (사생활 보호 모드 등)
+  }
+  return null
+}
+
+function saveSnapshot(items) {
+  try {
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(items.slice(0, PAGE_SIZE)))
+  } catch {
+    // 무시
+  }
+}
+
+if (!feedCache.has('')) {
+  const snapshot = readSnapshot()
+  if (snapshot) feedCache.set('', snapshot)
+}
+
+// 이 파일은 첫 화면이 뜬 뒤 한가할 때 미리 받아진다(router.jsx prefetchPages). 그때 첫 10개도 미리 받아 두어
+// 공지 탭을 누르면 바로 보이게 한다 (Supabase 표에서 읽을 때만: 가볍고 빠르다). 10분이 지난 것은 쓰지 않는다.
+let prefetched = isSupabaseConfigured ? { at: Date.now(), data: loadNotices(0, PAGE_SIZE).catch(() => null) } : null
+function takePrefetched() {
+  const p = prefetched
+  prefetched = null
+  return p && Date.now() - p.at < 10 * 60 * 1000 ? p.data : null
+}
 
 // 검색어 → 낱말 (띄어 쓴 낱말마다 찾는다. 서버와 같은 규칙)
 const normQuery = (q) => q.trim().split(/\s+/).filter(Boolean).join(' ')
@@ -62,7 +98,8 @@ function NoticeItem({ notice, terms }) {
 
 /**
  * 공지사항 (/notices): 생활관 홈페이지 공지를 10개씩, 목록 끝에 가까워지면 다음 10개를 이어 붙인다.
- * 검색: 글자를 치는 즉시 지금 보이는 목록을 거르고, 입력을 멈추면 서버가 모든 공지(약 1,300개)의 제목에서 찾아 채운다.
+ * 검색: 글자를 치는 즉시 지금 보이는 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채운다.
+ * 목록 · 검색은 Supabase 표에서 바로 읽는다 (lib/notices.js). 지난번 첫 10개는 기기에 남겨 두어 다시 열면 바로 보인다.
  * 검색어와 같은 부분은 색으로 표시한다. 누르면 생활관 홈페이지 원문이 새 탭으로 열린다.
  */
 export default function NoticesPage() {
@@ -88,7 +125,9 @@ export default function NoticesPage() {
       })
     if (offset > 0) update((f) => ({ ...f, loadingMore: true, moreError: false }))
     try {
-      const data = await fetchNotices(offset, PAGE_SIZE, q)
+      const early = !q && !offset ? takePrefetched() : null
+      const data = (early && (await early)) || (await loadNotices(offset, PAGE_SIZE, q))
+      if (!q && !offset) saveSnapshot(data.items)
       update((f) => {
         // 같은 글이 두 번 들어오지 않게 (원본에 새 글이 올라와 순서가 밀린 경우)
         const seen = new Set(offset ? f.items.map((n) => n.id) : [])
@@ -96,7 +135,11 @@ export default function NoticesPage() {
         return { status: 'ready', items, hasMore: data.hasMore, nextOffset: data.nextOffset, total: data.total ?? null, loadingMore: false, moreError: false }
       })
     } catch (err) {
-      update((f) => (offset ? { ...f, loadingMore: false, moreError: true } : { ...f, status: 'error', message: err.message }))
+      update((f) =>
+        offset || f.stale
+          ? { ...f, stale: false, loadingMore: false, moreError: true } // 지난번 목록은 그대로 두고 [다시 시도]
+          : { ...f, status: 'error', message: err.message },
+      )
     } finally {
       inflight.current.delete(key)
     }
@@ -113,7 +156,7 @@ export default function NoticesPage() {
 
   // 처음 · 검색어가 바뀌면 첫 10개 (받아 둔 결과가 있으면 그대로)
   useEffect(() => {
-    if (!feedCache.has('')) load('', 0)
+    if (!feedCache.has('') || feedCache.get('').stale) load('', 0)
     if (debounced && !feedCache.has(debounced)) load(debounced, 0)
   }, [debounced, load])
 
@@ -134,7 +177,7 @@ export default function NoticesPage() {
   const activeKey = typed && !waiting && !offline ? typed : ''
 
   // 무한 스크롤: 목록 끝 표시가 화면에 가까워지면 다음 10개
-  const canLoadMore = !waiting && feed.status === 'ready' && feed.hasMore && !feed.loadingMore && !feed.moreError
+  const canLoadMore = !waiting && feed.status === 'ready' && !feed.stale && feed.hasMore && !feed.loadingMore && !feed.moreError
   useEffect(() => {
     const el = sentinelRef.current
     if (!el || !canLoadMore) return

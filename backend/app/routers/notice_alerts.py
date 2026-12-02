@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.routers.notices import board
-from app.services import notice_alerts
+from app.services import notice_alerts, notice_sync
 from app.services.notices import NoticeSourceError
 from app.services.supabase_client import get_supabase
 from app.services.webpush import PushNotConfigured, send_push
@@ -24,11 +24,26 @@ def get_store():
 
 
 def _run_job() -> dict:
+    """1시간마다: ① 공지 목록을 DB 에 채우고(화면이 바로 읽는다) ② 새 공지로 키워드 알림"""
+    client = get_supabase()
+    synced = notice_sync.sync(notice_sync.SupabaseSyncStore(client), board) if client is not None else None
     try:
-        return notice_alerts.run(get_store(), board, send_push)
+        result = notice_alerts.run(get_store(), board, send_push)
     except (NoticeSourceError, PushNotConfigured) as exc:
         logger.warning("공지 키워드 알림을 확인하지 못했습니다: %s", exc)
-        return {"error": str(exc)}
+        result = {"error": str(exc)}
+    return {**result, "sync": synced}
+
+
+def _sync_state() -> dict | None:
+    client = get_supabase()
+    if client is None:
+        return None
+    try:
+        store = notice_sync.SupabaseSyncStore(client)
+        return {**store.get_state(), "count": store.count()}
+    except Exception:  # 표가 아직 없음 (마이그레이션 전)
+        return None
 
 
 # ── 1시간마다: Supabase pg_cron → 여기 (비밀 값 확인) ──
@@ -84,6 +99,7 @@ def admin_status(_: str = Depends(require_admin)) -> dict:
         "jobConfigured": bool(settings.notice_job_secret),
         "subscriptions": store.count(),
         "state": store.get_state(),
+        "sync": _sync_state(),
     }
 
 

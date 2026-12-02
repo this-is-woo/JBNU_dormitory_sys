@@ -227,15 +227,41 @@ class NoticeBoard:
                 logger.warning("공지사항 %s쪽을 읽지 못했습니다: %s", page, exc)
                 raise NoticeSourceError(str(exc)) from exc
 
-    def latest(self) -> list[Notice]:
-        """1쪽을 지금 새로 읽는다 (공지 키워드 알림의 1시간마다 확인용). 읽은 목록은 화면용 기억에도 넣는다"""
+    def fetch_page(self, page: int) -> tuple[list[Notice], int]:
+        """한 쪽을 지금 새로 읽는다 → (공지 목록, 전체 쪽 수). 읽은 목록은 화면용 기억에도 넣는다"""
         with self._lock:
             try:
-                notices, _, total = parse_board(self._fetch(1))
+                notices, got, total = parse_board(self._fetch(page))
             except Exception as exc:
                 raise NoticeSourceError(str(exc)) from exc
-            self._pages[1] = _Page(self._clock(), notices, total)
-            return list(notices)
+            if got != page:
+                notices = []
+            self._pages[page] = _Page(self._clock(), notices, total)
+            return list(notices), total
+
+    def latest(self, max_pages: int = 3) -> list[Notice]:
+        """최근 공지를 지금 새로 읽는다 (공지 키워드 알림의 1시간마다 확인용).
+        1쪽이 고정 공지로 꽉 차 있으면(2026-12 기준 고정 24개) 새 일반 글은 2쪽부터 나오므로, 일반 글이 보이는 쪽까지 읽는다"""
+        found: list[Notice] = []
+        for page in range(1, max_pages + 1):
+            notices, total = self.fetch_page(page)
+            found.extend(notices)
+            if any(not n.pinned for n in notices) or page >= total:
+                break
+        return list({n.id: n for n in found}.values())
+
+    def fetch_all(self) -> list[Notice]:
+        """모든 쪽을 지금 새로 읽는다 (DB 에 전체 목록을 채울 때, 하루 한 번). 검색 목록도 이것으로 바꾼다"""
+        try:
+            notices = self._build_index()
+        except NoticeSourceError:
+            raise
+        except Exception as exc:
+            raise NoticeSourceError(str(exc)) from exc
+        with self._index_lock:
+            self._index = notices
+            self._index_at = self._clock()
+        return sorted(notices, key=lambda n: n.id, reverse=True)
 
     # ── 검색: 모든 쪽의 제목 목록(약 1,300개)을 6시간마다 새로 만들고, 그 안에서 찾는다 ──
     # 생활관 게시판의 검색은 세션을 쓰는 POST 라 글자를 칠 때마다 따라 쓸 수 없어서 제목 목록을 직접 만든다.

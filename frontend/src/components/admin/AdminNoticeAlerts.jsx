@@ -19,6 +19,15 @@ function resultText(r) {
   }`
 }
 
+/** 공지 목록 채우기 결과 한 줄 (backend/app/services/notice_sync.py) */
+function syncText(r) {
+  if (!r) return '아직 채운 적이 없어요.'
+  if (r.error) return `오류: ${r.error}`
+  if (r.skipped) return r.skipped
+  if (r.mode === 'full') return `전체 ${r.saved.toLocaleString('ko-KR')}개를 새로 채웠어요${r.removed ? ` (지워진 글 ${r.removed}개 정리)` : ''}.`
+  return r.new ? `새 공지 ${r.new}개를 넣었어요.` : '새 공지가 없었어요.'
+}
+
 /**
  * [알림] 탭: 공지 키워드 알림의 상태와 테스트
  *   · 상태: 서버에 알림 키 · 예약 비밀 값이 있는지, 알림을 켠 기기 수, 마지막 확인 시각과 결과
@@ -66,7 +75,11 @@ export default function AdminNoticeAlerts({ notify }) {
     return subscription
   }
 
-  const runNow = () => act('run', async () => `확인했어요: ${resultText(await runNoticeAlertsNow())}`)
+  const runNow = () =>
+    act('run', async () => {
+      const r = await runNoticeAlertsNow()
+      return `확인했어요. 공지 목록: ${syncText(r.sync)} 알림: ${resultText(r)}`
+    })
   const test = () =>
     act('test', async () => {
       const { status: s } = await sendTestPush(await deviceSubscription())
@@ -82,6 +95,7 @@ export default function AdminNoticeAlerts({ notify }) {
 
   const d = status.data
   const st = d?.state ?? {}
+  const sync = d?.sync
 
   return (
     <section className="adm-panel" aria-labelledby="adm-alerts-title">
@@ -117,6 +131,17 @@ export default function AdminNoticeAlerts({ notify }) {
           </div>
 
           <p className="adm-alerts-result">마지막 결과: {resultText(st.last_result)}</p>
+
+          {/* 공지 탭은 이 목록(Supabase 표)을 바로 읽는다. 비어 있으면 서버가 생활관 홈페이지를 그때그때 읽어 느리다 */}
+          <div className="adm-stats-row">
+            <StatTile
+              label="저장된 공지"
+              value={sync ? sync.count.toLocaleString('ko-KR') : '—'}
+              sub={sync ? '공지 탭이 바로 읽는 목록' : '표가 없어요 (마이그레이션 20261202 실행 필요)'}
+            />
+            <StatTile label="마지막 채움" value={sync?.synced_at ? formatKst(sync.synced_at) : '—'} sub="1시간마다 새 공지 · 하루 한 번 전체" />
+          </div>
+          {sync && <p className="adm-alerts-result">공지 목록: {syncText(sync.last_result)}</p>}
 
           <div className="adm-alerts-actions">
             <button type="button" className="btn btn-secondary" onClick={runNow} disabled={Boolean(busy)}>
