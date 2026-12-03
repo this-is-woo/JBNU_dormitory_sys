@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import LoginModal from '../components/auth/LoginModal.jsx'
 import {
   IconChevronRight,
   IconDownload,
@@ -9,13 +10,13 @@ import {
   IconMoon,
   IconShare,
   IconShield,
-  IconWave,
+  IconUser,
 } from '../components/common/Icons.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
 import ShareButton from '../components/common/ShareButton.jsx'
-import Switch from '../components/common/Switch.jsx'
 import { OFFICIAL_DORM_URL } from '../config.js'
-import { authMode, useAuth } from '../hooks/useAuth.js'
+import { useAdmin } from '../hooks/useAdmin.js'
+import { authMode } from '../hooks/useAuth.js'
 import { promptInstall, useInstallMode } from '../lib/install.js'
 import { setPreference, usePreferences } from '../lib/preferences.js'
 import { siteUrl } from '../lib/share.js'
@@ -27,7 +28,12 @@ const THEMES = [
   { value: 'dark', label: '다크' },
 ]
 
-/** 설정 한 줄: 아이콘 · 이름 · 설명 + 오른쪽 조작(스위치 등) */
+const LOGIN_POINTS = [
+  '구글 계정으로 한 번에 로그인해요. 따로 가입할 필요가 없어요.',
+  '관리자 계정으로 로그인하면 관리자 페이지를 이용할 수 있어요.',
+]
+
+/** 설정 한 줄: 아이콘 · 이름 · 설명 + 오른쪽 조작 */
 function SettingRow({ Icon, title, desc, children, stacked = false }) {
   return (
     <li className={`me-set-row${stacked ? ' is-stacked' : ''}`}>
@@ -172,13 +178,6 @@ function Settings() {
               ))}
             </div>
           </SettingRow>
-          <SettingRow Icon={IconWave} title="애니메이션 줄이기" desc="화면 전환 · 누를 때 움직임을 줄여요">
-            <Switch
-              label="애니메이션 줄이기"
-              checked={prefs.motion === 'reduce'}
-              onChange={(on) => setPreference('motion', on ? 'reduce' : 'system')}
-            />
-          </SettingRow>
         </ul>
       </div>
 
@@ -211,17 +210,23 @@ function InstallGroup() {
 }
 
 /**
- * 내 정보 (/me): 설정(공유 · 화면 · 앱 · 정보). 로그인한 경우(관리자 계정 등)에는 계정과 로그아웃도.
+ * 내 정보 (/me): 계정(구글 로그인 · 관리자 바로가기)과 설정(공유 · 화면 · 앱 · 정보).
  * 모바일 하단 탭 바의 [내 정보]가 이 페이지로 온다.
  */
 export default function MyPage() {
-  const { status, user, signOut } = useAuth()
+  const { status, user, isAdmin, signIn, signInWithIdToken, signOut } = useAdmin()
+  const [loginOpen, setLoginOpen] = useState(false)
   const navigate = useNavigate()
   const signedIn = status === 'signedIn'
 
   async function logout() {
     await signOut()
     navigate('/', { replace: true })
+  }
+
+  async function handleIdToken(token, nonce) {
+    await signInWithIdToken(token, nonce)
+    setLoginOpen(false)
   }
 
   const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase()
@@ -232,7 +237,7 @@ export default function MyPage() {
       <PageHeader title="내 정보" />
 
       <div className="container me-page">
-        {signedIn && (
+        {signedIn ? (
           <section className="card me-card me-account" aria-label="계정">
             <span className="me-avatar" aria-hidden="true">
               {initial}
@@ -241,9 +246,41 @@ export default function MyPage() {
               <strong>
                 {user.name}
                 {authMode === 'demo' && <span className="chip">데모</span>}
+                {isAdmin && <span className="chip chip-primary">관리자</span>}
               </strong>
               <span title={user.email}>{user.email}</span>
             </div>
+          </section>
+        ) : (
+          status === 'signedOut' && (
+            <section className="card me-card me-guest" aria-label="로그인">
+              <span className="me-avatar is-guest" aria-hidden="true">
+                <IconUser width={24} height={24} />
+              </span>
+              <p>구글 계정으로 로그인할 수 있어요.</p>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => setLoginOpen(true)}>
+                구글 계정으로 로그인
+              </button>
+            </section>
+          )
+        )}
+
+        {isAdmin && (
+          <section className="card me-card" aria-label="관리자">
+            <ul className="me-links">
+              <li>
+                <Link to="/admin" className="me-link">
+                  <span className="me-link-icon" aria-hidden="true">
+                    <IconShield width={18} height={18} />
+                  </span>
+                  <span className="me-link-text">
+                    <strong>관리자 페이지</strong>
+                    <span>통계 · 공지 동기화 · 사이트 설정</span>
+                  </span>
+                  <IconChevronRight className="me-link-arrow" width={16} height={16} />
+                </Link>
+              </li>
+            </ul>
           </section>
         )}
 
@@ -257,6 +294,15 @@ export default function MyPage() {
           </button>
         )}
       </div>
+
+      <LoginModal
+        open={loginOpen}
+        reason="구글 계정으로 로그인해 주세요."
+        points={LOGIN_POINTS}
+        onClose={() => setLoginOpen(false)}
+        onSignIn={signIn}
+        onIdToken={handleIdToken}
+      />
     </>
   )
 }

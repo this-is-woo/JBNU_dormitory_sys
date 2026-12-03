@@ -20,13 +20,12 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="JBNU Dormi — 전북대 생활관 안내 · 환산점수 계산" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- 화면 설정(내 정보 > 설정 > 테마 · 애니메이션 줄이기)을 화면을 그리기 전에 붙인다 (다크 모드에서 흰 화면이 번쩍이지 않게). lib/preferences.js 와 같은 저장 값 -->
+    <!-- 화면 설정(내 정보 > 설정 > 테마)을 화면을 그리기 전에 붙인다 (다크 모드에서 흰 화면이 번쩍이지 않게). lib/preferences.js 와 같은 저장 값 -->
     <script>
       try {
         var p = JSON.parse(localStorage.getItem('jbnu-dorm:preferences')) || {}
         var r = document.documentElement
         if (p.theme === 'light' || p.theme === 'dark') r.dataset.theme = p.theme
-        if (p.motion === 'reduce') r.dataset.motion = 'reduce'
       } catch (e) {}
     </script>
     <!-- 홈 화면에 추가(앱처럼 설치) -->

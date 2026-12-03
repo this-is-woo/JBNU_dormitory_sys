@@ -2,11 +2,10 @@ import { useSyncExternalStore } from 'react'
 
 // 이 기기의 화면 설정 (내 정보 > 설정). 로그인과 상관없이 이 브라우저에 저장한다.
 //   theme:  'system'(휴대폰 설정 따라) · 'light' · 'dark'  → <html data-theme="light|dark">
-//   motion: 'system' · 'reduce'(애니메이션 줄이기)          → <html data-motion="reduce">
 //   haptics: true · false (꾹 누를 때 진동)
 // 페이지가 그려지기 전에 index.html 의 작은 스크립트가 같은 값을 먼저 붙인다 (다크 모드에서 흰 화면이 번쩍이지 않게).
 const KEY = 'jbnu-dorm:preferences'
-const DEFAULTS = { theme: 'system', motion: 'system', haptics: true }
+const DEFAULTS = { theme: 'system', haptics: true }
 
 function read() {
   try {
@@ -33,8 +32,7 @@ function applyUnsafe(prefs) {
   const root = document.documentElement
   if (prefs.theme === 'light' || prefs.theme === 'dark') root.dataset.theme = prefs.theme
   else delete root.dataset.theme
-  if (prefs.motion === 'reduce') root.dataset.motion = 'reduce'
-  else delete root.dataset.motion
+  delete root.dataset.motion
   // 주소창 · 상태 표시줄 색도 화면에 맞춘다
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDarkTheme() ? '#1e1f22' : '#ffffff')
 }
@@ -89,9 +87,8 @@ export function isDarkTheme() {
 /** 다크 모드가 바뀔 때 알려 준다 (구글 로그인 버튼처럼 직접 색을 골라 그리는 곳). 해제 함수를 돌려준다 */
 export const onThemeChange = (fn) => subscribe(fn)
 
-/** 애니메이션을 줄여야 하는지 (설정 또는 휴대폰의 '동작 줄이기') */
+/** 애니메이션을 줄여야 하는지 (휴대폰·OS의 '동작 줄이기') */
 export function reducedMotion() {
-  if (current.motion === 'reduce') return true
   return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 

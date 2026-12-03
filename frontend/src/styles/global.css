@@ -585,15 +585,6 @@ textarea.input {
   }
 }
 
-/* 내 정보 > 설정 > 애니메이션 줄이기 (휴대폰의 '동작 줄이기'와 같게) */
-:root[data-motion='reduce'] *,
-:root[data-motion='reduce'] *::before,
-:root[data-motion='reduce'] *::after {
-  animation-duration: 0.01ms !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
 /* 화면 오류 안내 (components/common/RouteError.jsx) */
 .route-error {
   padding: 120px 0 80px;
@@ -693,9 +684,4 @@ html {
     animation: none !important;
     --press-r: 160%;
   }
-}
-
-:root[data-motion='reduce'] [data-pressed] {
-  animation: none !important;
-  --press-r: 160%;
 }
