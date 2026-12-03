@@ -1,13 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { IconAlert, IconChevronRight } from '../components/common/Icons.jsx'
-import AiGate from '../components/predict/AiGate.jsx'
 import CutoffBoard from '../components/predict/CutoffBoard.jsx'
-import PredictionResult from '../components/predict/PredictionResult.jsx'
 import { FormulaDisplay } from '../components/predict/ScoreFormula.jsx'
 import ScoreInputTable from '../components/predict/ScoreInputTable.jsx'
 import { findCollege } from '../data/colleges.js'
 import { useRegions } from '../hooks/useRegions.js'
-import { predictAdmission } from '../lib/api.js'
 import { calcScoreBreakdown, parseGpa, parsePoint } from '../lib/score.js'
 import { recordScore } from '../lib/scoreLog.js'
 import './PredictPage.css'
@@ -21,21 +18,8 @@ const INITIAL_FORM = {
   sidoCode: '',
   sigunguCode: '',
 }
-const SLOW_RESPONSE_MS = 4000
-// 입력을 멈추고 이만큼 지나면 합격률을 자동으로 계산한다 (학점을 치는 중간값마다 요청하지 않게)
-const PREDICT_DELAY_MS = 700
 // 입력을 멈추고 이만큼 지나면 환산점수를 기록한다 (타이핑 중간값은 기록하지 않음)
 const RECORD_DELAY_MS = 1500
-const GATE_KEY = 'jbnu-dorm:ai-notice-acknowledged'
-
-// 안내 확인 여부는 탭을 닫기 전까지만 기억한다 (저장소를 못 쓰는 환경이면 매번 안내)
-function readAcknowledged() {
-  try {
-    return sessionStorage.getItem(GATE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 const SCORE_RULES = [
   {
@@ -56,7 +40,6 @@ const SCORE_RULES = [
   },
 ]
 
-
 function BlockHead({ id, title, desc }) {
   return (
     <header className="block-head">
@@ -69,25 +52,9 @@ function BlockHead({ id, title, desc }) {
 export default function PredictPage() {
   const { regions, error: regionsError } = useRegions()
   const [form, setForm] = useState(INITIAL_FORM)
-  const [result, setResult] = useState({ status: 'idle' })
-  const [acknowledged, setAcknowledged] = useState(readAcknowledged)
   const [rulesOpen, setRulesOpen] = useState(false)
-  const slowTimer = useRef(null)
-  // 마지막으로 보낸 예측 요청 번호 (늦게 도착한 옛 응답이 새 결과를 덮지 않게)
-  const requestSeq = useRef(0)
-
-  useEffect(() => () => clearTimeout(slowTimer.current), [])
 
   const updateForm = (patch) => setForm((prev) => ({ ...prev, ...patch }))
-
-  function acknowledge() {
-    setAcknowledged(true)
-    try {
-      sessionStorage.setItem(GATE_KEY, '1')
-    } catch {
-      // 저장하지 못해도 이번 화면에서는 열린 상태를 유지
-    }
-  }
 
   const sigungu = useMemo(() => {
     const sido = regions?.sido.find((s) => s.code === form.sidoCode)
@@ -125,59 +92,6 @@ export default function PredictPage() {
     return () => clearTimeout(timer)
   }, [recordKey])
 
-  // 환산점수에는 성별이 필요 없지만, 합격률은 성별마다 지원 가능한 호관과 합격선이 달라 성별까지 있어야 예측한다
-  const payload =
-    breakdown && college && form.gender
-      ? {
-          collegeCode: college.code,
-          gender: form.gender,
-          gpa,
-          merit,
-          demerit,
-          sidoCode: form.sidoCode,
-          sigunguCode: form.sigunguCode,
-        }
-      : null
-  const payloadKey = payload ? JSON.stringify(payload) : null
-
-  // 합격률 계산. 계산하는 동안에는 직전 결과(prev)를 흐리게 남겨 둔다
-  async function runPrediction(target) {
-    const seq = ++requestSeq.current
-    setResult((prev) => ({
-      status: 'loading',
-      slow: false,
-      prev: prev.status === 'success' ? prev.data : prev.prev,
-    }))
-    clearTimeout(slowTimer.current)
-    slowTimer.current = setTimeout(
-      () => setResult((r) => (r.status === 'loading' && seq === requestSeq.current ? { ...r, slow: true } : r)),
-      SLOW_RESPONSE_MS,
-    )
-
-    try {
-      const data = await predictAdmission(target)
-      if (seq === requestSeq.current) setResult({ status: 'success', data })
-    } catch (err) {
-      if (seq === requestSeq.current) setResult({ status: 'error', error: err.message })
-    } finally {
-      if (seq === requestSeq.current) clearTimeout(slowTimer.current)
-    }
-  }
-
-  // 환산점수에 필요한 값과 성별이 모두 정해지면(안내 확인 후) 입력을 멈춘 뒤 자동으로 합격률을 계산한다.
-  // 값을 지워 입력이 덜 채워지면 결과를 비운다.
-  useEffect(() => {
-    if (!acknowledged) return
-    if (!payloadKey) {
-      requestSeq.current += 1 // 진행 중인 요청의 응답은 버린다
-      clearTimeout(slowTimer.current)
-      setResult({ status: 'idle' })
-      return
-    }
-    const timer = setTimeout(() => runPrediction(JSON.parse(payloadKey)), PREDICT_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [payloadKey, acknowledged]) // eslint-disable-line react-hooks/exhaustive-deps
-
   function handleReset() {
     setForm(INITIAL_FORM)
   }
@@ -208,18 +122,6 @@ export default function PredictPage() {
               초기화
             </button>
           </div>
-        </section>
-
-        <section className="home-block predict-result" aria-labelledby="block-result">
-          <BlockHead id="block-result" title="호관별 예상 합격률" desc="같은 관이라도 1인실·2인실·4인실은 따로 선발되어 합격선이 달라요." />
-          <AiGate unlocked={acknowledged} onUnlock={acknowledge}>
-            <PredictionResult result={result} onRetry={() => payload && runPrediction(payload)} />
-          </AiGate>
-        </section>
-
-        <section className="home-block" aria-labelledby="block-cutoffs">
-          <BlockHead id="block-cutoffs" title="연도별 커트라인" desc="생활관 홈페이지에 공개된 지난 선발 결과예요." />
-          <CutoffBoard collegeCode={form.collegeCode} />
         </section>
 
         <section className="home-block" aria-labelledby="block-rules">
@@ -264,6 +166,11 @@ export default function PredictPage() {
               ))}
             </div>
           </div>
+        </section>
+
+        <section className="home-block" aria-labelledby="block-cutoffs">
+          <BlockHead id="block-cutoffs" title="연도별 커트라인" desc="생활관 홈페이지에 공개된 지난 선발 결과예요." />
+          <CutoffBoard collegeCode={form.collegeCode} />
         </section>
       </div>
     </>

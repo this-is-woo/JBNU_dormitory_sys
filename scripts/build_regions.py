@@ -10,7 +10,6 @@
 
 출력
   - frontend/src/data/regions.json         드롭다운 + 화면 표시용 거리점수
-  - backend/app/data/distance_scores.json  서버에서 환산점수를 다시 계산할 때 사용
 
 검증
   모든 행의 점수가 공식 거리점수 규칙 min(10, 5 + 0.25 × ⌊km / 20⌋) 과 같은지 확인하고, 다르면 멈춘다.
@@ -32,7 +31,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DISTANCE_CSV = ROOT / "data" / "jbnu_distance_2026.csv"
 FRONTEND_OUT = ROOT / "frontend" / "src" / "data" / "regions.json"
-BACKEND_OUT = ROOT / "backend" / "app" / "data" / "distance_scores.json"
 
 META = {
     "distanceSource": "전북대학교 생활관 2026학년도 선발기준 거리 데이터('26.1.1 기준)",
@@ -51,7 +49,7 @@ def main() -> None:
 
     sido_names: dict[str, str] = {}
     by_sido: dict[str, list[dict]] = defaultdict(list)
-    backend: dict[str, dict] = {}
+    seen_codes: set[str] = set()
     errors = []
 
     for row in rows:
@@ -61,14 +59,14 @@ def main() -> None:
             errors.append(f"{row['no']}. {row['sido']} {row['sigungu']}: {km}km → 표 {score}, 규칙 {official_score(km)}")
         if not row["sigungu_code"].startswith(row["sido_code"]):
             errors.append(f"{row['no']}. {row['sigungu']}: 시/군/구 코드가 시/도 코드로 시작하지 않음")
-        if row["sigungu_code"] in backend:
+        if row["sigungu_code"] in seen_codes:
             errors.append(f"{row['no']}. {row['sigungu']}: 코드 중복 {row['sigungu_code']}")
+        seen_codes.add(row["sigungu_code"])
 
         sido_names[row["sido_code"]] = row["sido"]
         by_sido[row["sido_code"]].append(
             {"code": row["sigungu_code"], "name": row["sigungu"], "km": km, "distanceScore": score}
         )
-        backend[row["sigungu_code"]] = {"sido": row["sido"], "name": row["sigungu"], "km": km, "score": score}
 
     if errors:
         sys.exit("거리 데이터 오류:\n  " + "\n  ".join(errors))
@@ -78,8 +76,7 @@ def main() -> None:
         "sido": [{"code": code, "name": sido_names[code], "sigungu": by_sido[code]} for code in sorted(by_sido)],
     }
     FRONTEND_OUT.write_text(json.dumps(frontend, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    BACKEND_OUT.write_text(json.dumps({"meta": META, "sigungu": backend}, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"시/도 {len(by_sido)}개, 시/군/구 {len(backend)}개 → {FRONTEND_OUT.name}, {BACKEND_OUT.name}")
+    print(f"시/도 {len(by_sido)}개, 시/군/구 {len(seen_codes)}개 → {FRONTEND_OUT.name}")
 
 
 if __name__ == "__main__":

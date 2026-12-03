@@ -1,4 +1,4 @@
-/* 환산점수 계산 페이지: 블록 순서 (환산점수 계산 / 호관별 예상 합격률 / 연도별 커트라인 / 환산점수 계산 방법). 페이지 제목 없이 바로 시작 */
+/* 환산점수 계산 페이지: 블록 순서 (환산점수 계산 / 환산점수 계산 방법 / 연도별 커트라인). 페이지 제목 없이 바로 시작 */
 .home-blocks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -45,25 +45,8 @@
   margin-top: -4px;
 }
 
-.predict-hint {
-  font-size: 14px;
-  color: var(--c-text-3);
-}
-
-/* 안내 문구가 없어도 예측 버튼은 오른쪽에 */
 .block-actions > .btn:last-child {
   margin-left: auto;
-}
-
-.predict-hint span {
-  display: block;
-  margin-top: 2px;
-  font-weight: 400;
-  color: var(--c-text-3);
-}
-
-.predict-result {
-  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
 /* 점수 계산 방법: 제목을 눌러 접기/펼치기 (기본은 접힘) */

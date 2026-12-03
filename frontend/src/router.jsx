@@ -47,7 +47,7 @@ export const router = createBrowserRouter([
           { path: '/dorms', element: toHome },
           // 생활관 홈페이지 공지사항 (10개씩 이어 불러오기)
           { path: '/notices', lazy: page(pages.notices) },
-          // 환산점수 계산 · 호관별 예상 합격률
+          // 환산점수 계산 · 연도별 커트라인
           { path: '/predict', lazy: page(pages.predict) },
           // 내 정보: 계정 · 설정 (모바일 하단 탭의 [내 정보])
           { path: '/me', lazy: page(pages.me) },

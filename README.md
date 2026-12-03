@@ -1,17 +1,17 @@
-# JBNU Dormi — 전북대 생활관 안내 · 합격 예측
+# JBNU Dormi — 전북대 생활관 안내 · 공지 · 환산점수 계산
 
-전북대학교 **생활관 안내**(홈, 호관 소개 · 생활관비 · 식단)와, 생활관 선발 기준으로 **환산점수**를 계산하고(`/predict`) Colab 에서 학습한 딥러닝 모델로 **호실 유형별 합격률**(예: 창의관 1인실)을 예측하는 웹 서비스입니다.
+전북대학교 **생활관 안내**(홈, 호관 소개 · 생활관비 · 식단), **공지사항 모아보기·검색**(`/notices`), 생활관 선발 기준 **환산점수 계산 및 연도별 커트라인**(`/predict`)을 제공하는 웹 서비스입니다.
 
 ```
- 브라우저 ──▶ Vercel (React + Vite)  ──HTTPS──▶  Render (FastAPI + ONNX 모델)  ──▶  Supabase (Postgres)
+ 브라우저 ──▶ Vercel (React + Vite)  ──HTTPS──▶  Render (FastAPI · 공지 수집/동기화)  ──▶  Supabase (Postgres)
                   │                                    ▲
-                  └── 생활관 목록 읽기 (publishable 키) ─┘── UptimeRobot 이 5분마다 /health 호출 (콜드 스타트 방지)
+                  └── 생활관 · 공지 목록 읽기 (publishable 키) ─┘── UptimeRobot 이 5분마다 /health 호출 (콜드 스타트 방지)
 ```
 
 | 역할 | 기술 | 위치 |
 | --- | --- | --- |
 | 프론트엔드 | React 19, React Router, Vite | `frontend/` → Vercel |
-| 백엔드 API | FastAPI, onnxruntime | `backend/` → Render (무료 플랜) |
+| 백엔드 API | FastAPI, httpx | `backend/` → Render (무료 플랜) |
 | 데이터베이스 | Supabase (Postgres + RLS) | `supabase/migrations/` |
 | 서버 깨우기 | UptimeRobot | `/health` 모니터링 |
 
@@ -23,26 +23,21 @@ JBNU_dormitory_sys/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── layout/            Header, Footer, Layout
-│   │   │   ├── predict/           ScoreInputTable(입력 표), RegionSelect(주소 드롭다운), ScoreFormula(수식), PredictionResult
+│   │   │   ├── predict/           ScoreInputTable(입력 표), RegionSelect(주소 드롭다운), ScoreFormula(수식), CutoffBoard(연도별 커트라인)
 │   │   │   └── common/            아이콘, 워드마크 로고, PageHeader
-│   │   ├── pages/                 DormsPage(홈 = 생활관 안내), PredictPage(환산점수 계산 · 예측), MyPage(설정), AdminPage, NotFoundPage
-│   │   ├── lib/                   score.js(환산점수), api.js(백엔드), supabase.js, dormitories.js
+│   │   ├── pages/                 DormsPage(홈 = 생활관 안내), NoticesPage(공지사항), PredictPage(환산점수 계산), MyPage(설정), AdminPage, NotFoundPage
+│   │   ├── lib/                   score.js(환산점수), notices.js(공지), api.js(백엔드), supabase.js, dormitories.js
 │   │   ├── hooks/                 useRegions(행정구역 지연 로딩), useServerWarmup(콜드 스타트 깨우기)
-│   │   ├── data/                  regions.json(자동 생성), colleges.js, dormitories.js
+│   │   ├── data/                  regions.json(자동 생성), colleges.js, cutoffs.js, dormitories.js
 │   │   └── styles/global.css      디자인 토큰(라이트/다크), 공통 스타일
-│   ├── vercel.json                SPA 라우팅 rewrite
+│   ├── vercel.json                SPA 라우팅 rewrite · 캐시 헤더
 │   └── .env.example
 ├── backend/                       FastAPI (Render 루트 디렉터리)
 │   ├── app/
 │   │   ├── main.py                앱 생성, CORS, 한국어 422 메시지
 │   │   ├── config.py              환경변수
-│   │   ├── schemas.py             요청/응답 스키마 (학점 1.0~4.5, 상·벌점 0~99 검증)
-│   │   ├── colleges.py            단과대학 code 목록
-│   │   ├── dormitories.py         호실 유형(예측 단위)·지원 자격
-│   │   ├── routers/               /health, /api/v1/predict
-│   │   ├── services/              scoring.py(환산점수), predictor.py(ONNX/임시 예측), supabase_client.py
-│   │   └── data/distance_scores.json   (자동 생성)
-│   ├── models/                    ← Colab 모델(model.onnx + model_meta.json)을 넣는 곳
+│   │   ├── routers/               /health, /api/v1/notices, /api/v1/notices/sync, /api/v1/admin/notices/*
+│   │   └── services/              notices.py(공지 수집), notice_sync.py(공지 DB 동기화), supabase_client.py
 │   ├── tests/
 │   └── requirements.txt
 ├── supabase/migrations/           테이블 + RLS + 초기 데이터 SQL
@@ -64,7 +59,7 @@ JBNU_dormitory_sys/
   (전북대 생활관 「2026학년도 선발기준 거리 데이터」 251개 시·군·구 표를 그대로 사용 — [data/README.md](data/README.md))
 - 주소지는 **시/도 → 시/군/구** 2단 드롭다운이고, 이 표에 있는 지역만 나옵니다. 시/도를 고르기 전에는 시/군/구가 비활성화됩니다.
 
-계산 로직은 프론트엔드(`frontend/src/lib/score.js`, 입력 즉시 표시)와 백엔드(`backend/app/services/scoring.py`, 예측에 사용) 두 곳에 있습니다. 규칙이 바뀌면 둘 다 수정하세요.
+계산 로직은 프론트엔드(`frontend/src/lib/score.js`)에서 입력 즉시 계산합니다.
 
 ## 로컬에서 실행하기
 
@@ -93,37 +88,16 @@ copy .env.example .env.local      # macOS/Linux: cp .env.example .env.local
 npm run dev
 ```
 
-<http://localhost:5173> 접속. 백엔드가 꺼져 있으면 환산점수 입력을 모두 마쳤을 때 합격률 칸에 "서버에 연결할 수 없습니다" 안내가 나옵니다.
-
-## 딥러닝 모델 연결
-
-1. Colab 에서 학습한 모델을 **ONNX** 로 내보냅니다. (Render 무료 플랜 메모리 512MB 에 TensorFlow/PyTorch 는 무겁습니다)
-2. `backend/models/model.onnx`, `backend/models/model_meta.json` 두 파일을 넣습니다.
-3. 서버를 재시작하면 자동으로 모델을 사용합니다. (`/health` 응답의 `model.mode` 가 `"model"`)
-
-내보내기 코드와 `model_meta.json` 형식은 [backend/models/README.md](backend/models/README.md) 에 있습니다.
-모델이 없으면 임시 기준점으로 계산하는 **임시 예측기**가 동작하고, 화면에 "임시 예측 (모델 연결 전)" 배지가 붙습니다.
+<http://localhost:5173> 접속.
 
 ## API
 
 | 메서드 | 경로 | 설명 |
 | --- | --- | --- |
 | `GET`, `HEAD` | `/health` | 상태 확인 (UptimeRobot, Render 헬스체크) |
-| `POST` | `/api/v1/predict` | 환산점수 계산 + 호실 유형별 합격 확률 |
-
-```jsonc
-// POST /api/v1/predict
-{ "collegeCode": "engineering", "gpa": 3.85, "merit": 2, "demerit": 0, "sidoCode": "11", "sigunguCode": "11110" }
-
-// 200 OK
-{
-  "score": { "gradeScore": 77.36, "distanceScore": 7.5, "convertedScore": 84.86, "distanceKm": 208.0, "regionName": "서울특별시 종로구" },
-  "collegeName": "공과대학",
-  "predictions": [{ "code": "changui_1", "name": "창의관 1인실", "dormitory": "창의관", "roomType": "1인실", "type": "D", "genders": ["남", "여"], "probability": 0.2599 }, ...],
-  "notice": null,   // 특성화캠퍼스 대상 단과대학이면 안내 문구, predictions 는 빈 배열
-  "model": { "mode": "baseline", "version": "baseline-v1" }
-}
-```
+| `GET` | `/api/v1/notices` | 생활관 홈페이지 공지사항 조회·검색 (DB 폴백용) |
+| `POST` | `/api/v1/notices/sync` | Supabase `notices` 테이블 동기화 (`pg_cron` 호출, `x-job-secret` 필요) |
+| `GET`, `POST` | `/api/v1/admin/notices/*` | 관리자 공지 동기화 상태 확인 및 수동 실행 |
 
 ## 배포 순서
 
@@ -214,13 +188,13 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 
 - **홈(`/`) = 생활관 안내**: 호관 소개 · 생활관비 · 식당 시간 등. 예전 주소 `/dorms` 는 홈으로 옮겨 갑니다.
 - **공지사항(`/notices`)**: 생활관 홈페이지 공지를 10개씩 이어 불러오기. Supabase `notices` 표(⑥, 1시간마다 채움)를 바로 읽고, 지난번 첫 10개는 기기에 남겨 두어 다시 열면 기다림 없이 보입니다. **검색**: 글자를 치는 즉시 받아 둔 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채웁니다. 띄어 쓴 낱말이 모두 들어간 글을 최신순으로, 일치하는 부분은 색으로 표시. 표가 비어 있으면 서버(Render)가 생활관 홈페이지에서 직접 찾습니다.
-- **환산점수 계산(`/predict`)**: 페이지 제목 없이 바로 점수 입력표 → 호관별 예상 합격률 → 계산 방법.
+- **환산점수 계산(`/predict`)**: 페이지 제목 없이 바로 점수 입력표 → 환산점수 계산 방법(접기/펼치기) → 연도별 커트라인.
 - **내 정보(`/me`)**: 설정(테마 · 애니메이션 줄이기 · 앱 설치 · 공유 · 약관). 로그인은 관리자만 씁니다.
-- 모바일 하단 탭: 홈 · 환산점수 계산 · 내 정보
+- 모바일 하단 탭: 홈 · 공지사항 · 환산점수 계산 · 내 정보
 
 ## 종료한 기능
 
-룸메이트 찾기(게시판 · 내 정보 · 채팅 · 차단 · 신고), 채팅 푸시 알림, 맞춤 룸메 알림, 공유한 룸메이트 글 미리보기(`/p/:id`), 합격 결과 제보, 공지 키워드 알림은 화면과 코드에서 없앴습니다.
+룸메이트 찾기(게시판 · 내 정보 · 채팅 · 차단 · 신고), 채팅 푸시 알림, 맞춤 룸메 알림, 공유한 룸메이트 글 미리보기(`/p/:id`), 합격 결과 제보, 공지 키워드 알림, 호관별 예상 합격률 예측은 화면과 코드에서 없앴습니다.
 예전 주소(`/roommates`, `/chats`, `/p/…`, `/me/posts`)는 홈으로 옮겨 갑니다. 코드는 git 기록에 남아 있습니다.
 
 - **DB**: 테이블 · 함수는 지우지 않았습니다 (되살릴 수 있게). 새 데이터는 더 들어오지 않습니다 (`notice_subscriptions` · `notice_alert_state` 포함).

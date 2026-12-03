@@ -6,6 +6,3 @@ pydantic-settings==2.15.0
 supabase==2.31.0
 # 생활관 홈페이지 공지사항 읽기 (supabase 가 이미 쓰는 버전)
 httpx==0.28.1
-# 모델 추론 (models/model.onnx 가 있을 때만 사용)
-numpy==2.5.3
-onnxruntime==1.30.0

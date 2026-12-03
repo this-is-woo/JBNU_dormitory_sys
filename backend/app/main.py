@@ -1,5 +1,4 @@
 import logging
-from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -8,41 +7,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import health, notices, predict
-from app.services.predictor import load_predictor
+from app.routers import health, notices
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-
-FIELD_LABELS = {
-    "collegeCode": "단과대학",
-    "gpa": "학점(1.0 ~ 4.5)",
-    "merit": "상점(0 ~ 99)",
-    "demerit": "벌점(0 ~ 99)",
-    "sidoCode": "시/도",
-    "sigunguCode": "시/군/구",
-    "emdCode": "읍/면/동",
-}
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # 모델은 서버 시작 시 한 번만 불러온다.
-    app.state.predictor = load_predictor(get_settings())
-    yield
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     """422 오류를 화면에 그대로 보여줄 수 있는 한국어 메시지로 바꾼다."""
     errors = exc.errors()
-    labels = []
-    for err in errors:
-        loc = err.get("loc") or ("",)
-        label = FIELD_LABELS.get(str(loc[-1]))
-        if label and label not in labels:
-            labels.append(label)
-    if labels:
-        message = f"입력값을 확인해 주세요: {', '.join(labels)}"
-    elif errors:
+    if errors:
         message = str(errors[0].get("msg", "")).removeprefix("Value error, ")
     else:
         message = "입력값을 확인해 주세요."
@@ -51,7 +24,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title=settings.app_name, version="0.1.0")
 
     app.add_middleware(
         CORSMiddleware,
@@ -63,7 +36,6 @@ def create_app() -> FastAPI:
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
 
     app.include_router(health.router)
-    app.include_router(predict.router)
     app.include_router(notices.router)
 
     @app.get("/", include_in_schema=False)

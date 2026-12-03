@@ -26,15 +26,9 @@ class Settings(BaseSettings):
     # Supabase — 서버 전용 secret(service_role) 키. 프론트엔드에 절대 노출하지 않는다.
     supabase_url: str | None = None
     supabase_secret_key: str | None = None
-    # Supabase 가 설정돼 있을 때 예측 요청을 prediction_logs 테이블에 남길지
-    log_predictions: bool = True
 
     # Supabase pg_cron 이 1시간마다 공지 목록을 DB 에 채우려고 백엔드를 부를 때 함께 보내는 비밀 값
     notice_job_secret: str | None = None
-
-    # Colab 에서 내보낸 모델. 파일이 없으면 임시 예측기(baseline)를 사용한다.
-    model_path: Path = BASE_DIR / "models" / "model.onnx"
-    model_meta_path: Path = BASE_DIR / "models" / "model_meta.json"
 
     @property
     def cors_origins(self) -> list[str]:

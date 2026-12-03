@@ -48,19 +48,6 @@ async function request(path, { timeout = DEFAULT_TIMEOUT_MS, body, headers, ...o
 export const checkHealth = () => request('/health')
 
 /**
- * 호실 유형별 합격률 예측
- * @param {{collegeCode:string, gender:'남'|'여', gpa:number, merit:number, demerit:number, sidoCode:string, sigunguCode:string}} payload
- */
-export async function predictAdmission(payload) {
-  const data = await request('/api/v1/predict', { method: 'POST', body: payload })
-  // 결과 화면이 기대하는 모양인지 확인 (다르면 화면이 멈추는 대신 오류 안내를 보여 준다)
-  if (!data?.score || !Array.isArray(data.predictions) || !data.model) {
-    throw new ApiError('서버 응답을 이해하지 못했어요. 잠시 후 다시 시도해 주세요.')
-  }
-  return data
-}
-
-/**
  * 생활관 홈페이지 공지사항 (서버가 1시간마다 새로 읽는다). query 가 있으면 모든 공지의 제목에서 검색 (결과에 total)
  * @returns {Promise<{items: {id:number, number:number|null, title:string, date:string, pinned:boolean, views:number|null, url:string}[], hasMore:boolean, nextOffset:number, fetchedAt:string, source:string}>}
  */

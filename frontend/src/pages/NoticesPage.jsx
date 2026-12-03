@@ -188,7 +188,7 @@ export default function NoticesPage() {
   return (
     <>
       <title>공지사항 | JBNU Dormi</title>
-      <PageHeader title="공지사항" lead="생활관 홈페이지의 공지를 모아 보여 드려요. 누르면 원문이 열려요." />
+      <PageHeader title="공지사항" />
 
       <div className="container notices-page">
         <div className="notice-search" role="search">

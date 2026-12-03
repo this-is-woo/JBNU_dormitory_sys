@@ -131,7 +131,7 @@ function InstallRow() {
 
 const siteShareData = () => ({
   title: 'JBNU Dormi | 전북대 생활관 안내 · 환산점수 계산',
-  text: '전북대 생활관 안내랑 환산점수 · 예상 합격률 계산을 한 곳에서 볼 수 있어요.',
+  text: '전북대 생활관 안내랑 공지사항 · 환산점수 계산을 한 곳에서 볼 수 있어요.',
   url: siteUrl('/'),
 })
 
