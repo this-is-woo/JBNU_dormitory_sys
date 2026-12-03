@@ -27,13 +27,29 @@ export default function RouteError() {
       ? '주소가 바뀌었거나 삭제된 페이지일 수 있어요.'
       : '일시적인 문제일 수 있어요. 새로고침해도 계속되면 잠시 후 다시 들어와 주세요.'
 
+  function handleReload() {
+    if (!chunk) {
+      window.location.reload()
+      return
+    }
+    try {
+      sessionStorage.removeItem('jbnu-dorm:reloaded-for-update')
+    } catch {
+      // 무시
+    }
+    // 캐시된 옛 index.html 을 건너뛰고 새 HTML 을 받도록 쿼리 파라미터를 붙여 이동
+    const url = new URL(window.location.href)
+    url.searchParams.set('_r', String(Date.now()))
+    window.location.replace(url.href)
+  }
+
   return (
     <section className="container route-error" role="alert">
       <title>{`${title} | JBNU Dormi`}</title>
       <h1>{title}</h1>
       <p>{body}</p>
       <div className="route-error-actions">
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => window.location.reload()}>
+        <button type="button" className="btn btn-primary btn-lg" onClick={handleReload}>
           새로고침
         </button>
         {!chunk && (

@@ -9,6 +9,17 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { prefetchPages, router } from './router.jsx'
 
+// 새 버전 강제 새로고침(RouteError)에 붙인 일회성 쿼리 파라미터(_r)를 주소창에서 정리
+try {
+  const url = new URL(window.location.href)
+  if (url.searchParams.has('_r')) {
+    url.searchParams.delete('_r')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+  }
+} catch {
+  // 무시
+}
+
 // 새 버전이 배포되면 예전 화면이 불러오려던 코드 조각이 사라진다. 그때는 한 번만 새로고침해 새 버전을 받는다.
 // (방금 새로고침했는데도 또 실패하면 반복하지 않고, 화면의 오류 안내(RouteError)에 맡긴다)
 const RELOADED_AT = 'jbnu-dorm:reloaded-for-update'
@@ -22,7 +33,9 @@ window.addEventListener('vite:preloadError', (event) => {
     return
   }
   event.preventDefault()
-  window.location.reload()
+  const url = new URL(window.location.href)
+  url.searchParams.set('_r', String(Date.now()))
+  window.location.replace(url.href)
 })
 
 createRoot(document.getElementById('root')).render(
