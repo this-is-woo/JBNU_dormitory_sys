@@ -92,18 +92,13 @@
   color: var(--c-text-2);
 }
 
-/* 로그인 전 */
+/* 로그인 전: 로그인 완료 카드(.me-account)와 같은 크기·가로 배치 */
 .me-guest {
-  justify-items: center;
-  padding: 32px 20px;
-  text-align: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.me-guest p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--c-text-2);
+.me-login-btn {
+  white-space: nowrap;
 }
 
 /* 기본 정보 */

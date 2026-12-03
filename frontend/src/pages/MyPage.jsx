@@ -253,13 +253,16 @@ export default function MyPage() {
           </section>
         ) : (
           status === 'signedOut' && (
-            <section className="card me-card me-guest" aria-label="로그인">
+            <section className="card me-card me-account me-guest" aria-label="로그인">
               <span className="me-avatar is-guest" aria-hidden="true">
-                <IconUser width={24} height={24} />
+                <IconUser width={22} height={22} />
               </span>
-              <p>구글 계정으로 로그인할 수 있어요.</p>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => setLoginOpen(true)}>
-                구글 계정으로 로그인
+              <div className="me-account-text">
+                <strong>로그인</strong>
+                <span>구글 계정으로 로그인해요</span>
+              </div>
+              <button type="button" className="btn btn-primary btn-sm me-login-btn" onClick={() => setLoginOpen(true)}>
+                로그인
               </button>
             </section>
           )

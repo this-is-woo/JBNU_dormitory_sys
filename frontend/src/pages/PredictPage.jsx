@@ -169,7 +169,7 @@ export default function PredictPage() {
         </section>
 
         <section className="home-block" aria-labelledby="block-cutoffs">
-          <BlockHead id="block-cutoffs" title="연도별 커트라인" desc="생활관 홈페이지에 공개된 지난 선발 결과예요." />
+          <BlockHead id="block-cutoffs" title="커트라인" />
           <CutoffBoard collegeCode={form.collegeCode} />
         </section>
       </div>
