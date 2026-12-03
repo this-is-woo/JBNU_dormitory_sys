@@ -2,7 +2,7 @@
 .notices-page {
   display: grid;
   gap: 16px;
-  padding-bottom: 48px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
 }
 
 .notice-list {
@@ -24,6 +24,7 @@
   padding: 16px 4px;
   color: var(--c-text);
   text-decoration: none;
+  touch-action: manipulation;
 }
 
 .notice-item:hover .notice-title {
