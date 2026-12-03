@@ -23,10 +23,6 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
-      # 공지 키워드 알림 (README "⑥ 공지 키워드 알림"). VAPID_PRIVATE_KEY 는 여기에만 넣는다
-      - key: VAPID_PUBLIC_KEY
-        sync: false
-      - key: VAPID_PRIVATE_KEY
-        sync: false
+      # 공지 목록 DB 동기화 예약 (README "⑥ 공지 목록을 DB 에 저장")
       - key: NOTICE_JOB_SECRET
         sync: false

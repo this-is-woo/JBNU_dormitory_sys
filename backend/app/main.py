@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import health, notice_alerts, notices, predict
+from app.routers import health, notices, predict
 from app.services.predictor import load_predictor
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -65,7 +65,6 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(predict.router)
     app.include_router(notices.router)
-    app.include_router(notice_alerts.router)
 
     @app.get("/", include_in_schema=False)
     def root() -> dict:

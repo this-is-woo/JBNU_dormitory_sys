@@ -29,12 +29,7 @@ class Settings(BaseSettings):
     # Supabase 가 설정돼 있을 때 예측 요청을 prediction_logs 테이블에 남길지
     log_predictions: bool = True
 
-    # 공지 키워드 알림 (웹 푸시). `npx web-push generate-vapid-keys` 로 만든 키 한 쌍.
-    # 비밀 키(VAPID_PRIVATE_KEY)는 Render 환경변수에만 넣는다. 공개 키는 프런트엔드(VITE_VAPID_PUBLIC_KEY)와 같은 값.
-    vapid_public_key: str | None = None
-    vapid_private_key: str | None = None
-    vapid_subject: str = "mailto:thisiswoo04@gmail.com"
-    # Supabase pg_cron 이 1시간마다 /api/v1/notice-alerts/run 을 부를 때 함께 보내는 비밀 값
+    # Supabase pg_cron 이 1시간마다 공지 목록을 DB 에 채우려고 백엔드를 부를 때 함께 보내는 비밀 값
     notice_job_secret: str | None = None
 
     # Colab 에서 내보낸 모델. 파일이 없으면 임시 예측기(baseline)를 사용한다.
@@ -48,10 +43,6 @@ class Settings(BaseSettings):
     @property
     def supabase_enabled(self) -> bool:
         return bool(self.supabase_url and self.supabase_secret_key)
-
-    @property
-    def push_enabled(self) -> bool:
-        return bool(self.vapid_public_key and self.vapid_private_key)
 
 
 @lru_cache

@@ -1429,20 +1429,15 @@
   }
 }
 
-/* ── 공지 키워드 알림 ── */
-.adm-alerts-actions {
+/* ── 공지 목록 동기화 ── */
+.adm-sync-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.adm-alerts-result {
+.adm-sync-result {
   font-size: 14px;
   line-height: 1.6;
   color: var(--c-text-2);
-}
-
-.adm-alerts-note {
-  font-size: 12px;
-  color: var(--c-text-3);
 }

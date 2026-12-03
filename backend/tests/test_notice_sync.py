@@ -1,5 +1,10 @@
+import pytest
 from datetime import datetime, timedelta, timezone
+from fastapi.testclient import TestClient
 
+from app.config import get_settings
+from app.main import app
+from app.routers import notices as routes
 from app.services import notice_sync
 from app.services.notices import NoticeBoard
 from tests.test_notices import page_html
@@ -132,10 +137,38 @@ def test_first_page_full_of_pinned_reads_second_page():
     assert 501 in store.rows and not store.rows[877]["pinned"] and store.rows[878]["pinned"]
 
 
-def test_latest_reads_until_regular_posts():
-    site = Site({1: pinned(900, 20), 2: pinned(880, 4) + regular(500, 16), 3: regular(484, 20)})
-    ids = [n.id for n in NoticeBoard(fetch=site).latest()]
-    assert site.calls == [1, 2] and 500 in ids and 484 not in ids
-    site = Site({1: pinned(900, 3) + regular(500, 17), 2: regular(483, 20)})
-    NoticeBoard(fetch=site).latest()
-    assert site.calls == [1]
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def test_cron_sync_routes_require_secret(client, monkeypatch):
+    monkeypatch.setenv("NOTICE_JOB_SECRET", "s3cret")
+    get_settings.cache_clear()
+    ran = []
+    monkeypatch.setattr(routes, "_run_sync", lambda: ran.append(1) or {})
+    try:
+        for path in ("/api/v1/notices/sync", "/api/v1/notice-alerts/run"):
+            assert client.post(path).status_code == 403
+            assert client.post(path, headers={"x-job-secret": "nope"}).status_code == 403
+            ok = client.post(path, headers={"x-job-secret": "s3cret"})
+            assert ok.status_code == 202
+        assert len(ran) == 2
+    finally:
+        get_settings.cache_clear()
+
+
+def test_admin_notice_sync_routes_need_admin(client, monkeypatch):
+    assert client.get("/api/v1/admin/notices/status").status_code in (401, 503)
+    assert client.post("/api/v1/admin/notices/sync").status_code in (401, 503)
+    monkeypatch.setattr(routes, "_sync_state", lambda: {"count": 42, "synced_at": T0.isoformat(), "last_result": {"mode": "new", "new": 1}})
+    monkeypatch.setattr(routes, "_run_sync", lambda: {"mode": "new", "new": 2, "pages": 1})
+    app.dependency_overrides[routes.require_admin] = lambda: "admin-id"
+    try:
+        st = client.get("/api/v1/admin/notices/status").json()
+        assert st["sync"]["count"] == 42
+        res = client.post("/api/v1/admin/notices/sync").json()
+        assert res == {"mode": "new", "new": 2, "pages": 1}
+    finally:
+        app.dependency_overrides.clear()

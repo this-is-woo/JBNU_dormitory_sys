@@ -71,11 +71,11 @@ export async function fetchNotices(offset = 0, limit = 10, query = '') {
   return data
 }
 
-// ── 관리자: 공지 키워드 알림 (backend/app/routers/notice_alerts.py) ──
+// ── 관리자: 공지 목록 DB 동기화 (backend/app/routers/notices.py) ──
 // 서버가 Supabase 로그인 토큰과 admins 테이블로 관리자인지 다시 확인한다.
 async function adminRequest(path, options = {}) {
   const { isSupabaseConfigured } = await import('../config.js')
-  if (!isSupabaseConfigured) throw new ApiError('데모에서는 서버 알림을 쓸 수 없어요. Supabase 를 연결해 주세요.')
+  if (!isSupabaseConfigured) throw new ApiError('데모에서는 서버 동기화를 쓸 수 없어요. Supabase 를 연결해 주세요.')
   const { supabase } = await import('./supabase.js')
   const { data } = await supabase.auth.getSession()
   const token = data.session?.access_token
@@ -83,12 +83,7 @@ async function adminRequest(path, options = {}) {
   return request(path, { ...options, headers: { Authorization: `Bearer ${token}` } })
 }
 
-/** 상태: { pushConfigured, jobConfigured, subscriptions, state: { last_notice_id, last_run_at, last_result }, sync: { count, synced_at, last_result } | null } */
-export const fetchNoticeAlertStatus = () => adminRequest('/api/v1/admin/notice-alerts/status')
-/** 지금 바로 한 번 확인 · 발송 → 결과 */
-// 처음(또는 하루 한 번)은 공지 전체를 다시 읽어 30초쯤 걸린다
-export const runNoticeAlertsNow = () => adminRequest('/api/v1/admin/notice-alerts/run', { method: 'POST', timeout: 120_000 })
-/** 이 기기로 테스트 알림 → { status } */
-export const sendTestPush = (subscription) => adminRequest('/api/v1/admin/notice-alerts/test', { method: 'POST', body: { subscription } })
-/** 이 기기의 키워드로 최근 공지 하나 미리 보내기 → { keywords, matched, status } */
-export const sendPreviewPush = (subscription) => adminRequest('/api/v1/admin/notice-alerts/preview', { method: 'POST', body: { subscription } })
+/** 상태: { jobConfigured, sync: { count, synced_at, full_synced_at, last_result } | null } */
+export const fetchNoticeSyncStatus = () => adminRequest('/api/v1/admin/notices/status')
+/** 지금 바로 공지 목록을 DB 에 채우기 → 결과 (처음 또는 하루 한 번은 공지 전체를 다시 읽어 30초쯤 걸린다) */
+export const runNoticeSyncNow = () => adminRequest('/api/v1/admin/notices/sync', { method: 'POST', timeout: 120_000 })

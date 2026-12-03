@@ -1,7 +1,7 @@
 """공지사항 목록을 Supabase 표(notices)에 채운다 (supabase/migrations/20261202000000_notices_table.sql)
 
 화면(공지 탭 · 검색)은 이 표를 브라우저에서 바로 읽는다. 그래서 생활관 홈페이지를 그때그때 읽느라 기다리지 않는다.
-1시간마다(pg_cron → /api/v1/notice-alerts/run) 부른다.
+1시간마다(pg_cron → /api/v1/notices/sync) 부른다.
 
   · 하루 한 번(또는 표가 비어 있으면): 모든 쪽(약 65쪽)을 읽어 전체를 채우고, 원문에서 사라진 글은 지운다
   · 그 밖에는: 1쪽만 새로 읽어 새 글 · 고정 공지 바뀜을 반영한다.

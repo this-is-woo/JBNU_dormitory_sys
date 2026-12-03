@@ -239,17 +239,6 @@ class NoticeBoard:
             self._pages[page] = _Page(self._clock(), notices, total)
             return list(notices), total
 
-    def latest(self, max_pages: int = 3) -> list[Notice]:
-        """최근 공지를 지금 새로 읽는다 (공지 키워드 알림의 1시간마다 확인용).
-        1쪽이 고정 공지로 꽉 차 있으면(2026-12 기준 고정 24개) 새 일반 글은 2쪽부터 나오므로, 일반 글이 보이는 쪽까지 읽는다"""
-        found: list[Notice] = []
-        for page in range(1, max_pages + 1):
-            notices, total = self.fetch_page(page)
-            found.extend(notices)
-            if any(not n.pinned for n in notices) or page >= total:
-                break
-        return list({n.id: n for n in found}.values())
-
     def fetch_all(self) -> list[Notice]:
         """모든 쪽을 지금 새로 읽는다 (DB 에 전체 목록을 채울 때, 하루 한 번). 검색 목록도 이것으로 바꾼다"""
         try:

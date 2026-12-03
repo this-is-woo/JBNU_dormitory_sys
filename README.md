@@ -151,7 +151,7 @@ npm run dev
 | `score_submissions` | 환산점수 계산 기록 (단과대학·성별·학점·거리점수·환산점수, 익명 + IP 를 알아볼 수 없게 바꾼 `client_key`) | 누구나 쓰기만, 조회는 관리자 페이지 [첫 계산]·[학점 통계]·[기록] 탭 |
 | `site_settings` | 사이트 설정 (`support_enabled`: 후원 메뉴 켜기/끄기) | 누구나 읽기, 바꾸기는 관리자 페이지 [설정] 탭 (`admin_set_setting`) |
 
-> `roommate_*` · `admission_reports` · `push_subscriptions` 테이블은 없앤 기능(룸메이트 찾기 · 채팅 · 알림 · 합격 결과 제보)의 것으로, 지금은 쓰지 않습니다. 예전 데이터를 지우려면 [종료한 기능](#종료한-기능)을 보세요.
+> `roommate_*` · `admission_reports` · `push_subscriptions` · `notice_subscriptions` · `notice_alert_state` 테이블은 없앤 기능(룸메이트 찾기 · 채팅 · 알림 · 합격 결과 제보 · 공지 키워드 알림)의 것으로, 지금은 쓰지 않습니다. 예전 데이터를 지우려면 [종료한 기능](#종료한-기능)을 보세요.
 
 ### ② Render — 백엔드
 
@@ -193,63 +193,39 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - 링크 미리보기 카드는 `frontend/index.html` 의 og 태그와 `frontend/public/og/og-image.png`(1200×630)입니다. **도메인을 바꾸면 og:image 주소도 바꿔 주세요** (절대 주소여야 합니다).
 - 카카오톡은 미리보기를 한동안 저장해 둡니다. 그림을 바꿨는데 예전 카드가 보이면 [카카오 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 주소를 넣고 [캐시 초기화]를 누르세요.
 
-### ⑥ 공지 키워드 알림 (선택)
-
-공지사항 탭에서 키워드(최대 10개)를 등록한 기기로, 새 공지 제목에 키워드가 들어 있으면 휴대폰 알림을 보냅니다. 로그인은 필요 없습니다.
-흐름: **Supabase pg_cron (매시 7분) → Render `/api/v1/notice-alerts/run` → 생활관 공지 1쪽을 새로 읽기 → 마지막으로 본 공지보다 새 글 · 키워드 비교 → 웹 푸시 → 서비스 워커(`frontend/public/sw.js`)**.
-아래를 마치기 전에는 키워드 칸이 보이지 않거나(공개 키 없음) 알림이 가지 않을 뿐, 다른 기능은 그대로 동작합니다.
-
-1. **키 한 쌍**: 내 컴퓨터 터미널에서 `npx web-push generate-vapid-keys` (예전에 만든 키가 있으면 그대로 써도 됩니다). **Private Key 는 Render 환경변수에만** 넣고 저장소 · 채팅 · 프런트엔드에는 넣지 않습니다.
-2. **마이그레이션** `20261101000000_notice_alerts.sql` 실행 (SQL Editor). pg_cron 을 켜고 매시 7분 예약까지 만듭니다.
-   - 실행 결과에 "pg_cron 을 켤 수 없어" 안내가 나오면 Dashboard → **Database → Extensions → pg_cron** 을 켠 뒤 이 파일을 다시 실행합니다.
-3. **Render 환경변수** (Environment): `VAPID_PUBLIC_KEY` = Public Key · `VAPID_PRIVATE_KEY` = Private Key · `NOTICE_JOB_SECRET` = 긴 임의 문자열 (예: `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`) · (선택) `VAPID_SUBJECT` (기본 `mailto:thisiswoo04@gmail.com`)
-4. **DB 에 백엔드 주소와 비밀 값 등록** (SQL Editor, 비밀 값만 바꿔서 실행 — 이 SQL 은 저장소에 두지 않습니다):
-   ```sql
-   insert into private.app_secrets (key, value) values
-     ('notice_job_url', 'https://jbnu-dormitory-sys.onrender.com/api/v1/notice-alerts/run'),
-     ('notice_job_secret', '<3번 NOTICE_JOB_SECRET 과 같은 값>')
-   on conflict (key) do update set value = excluded.value;
-   ```
-5. **Vercel 환경변수** `VITE_VAPID_PUBLIC_KEY` = Public Key (Production 체크) → **다시 배포**
-6. **확인**: 관리자 페이지 → **[알림]** 탭
-   - 상태에 경고가 없어야 합니다 (알림 키 · 예약 비밀 값). [이 기기로 테스트 알림] → 폰 상단에 알림이 오면 성공
-   - 공지사항 탭에서 키워드를 등록한 뒤 [최근 공지로 미리 보내기] → 최근 공지 중 키워드에 걸리는 글 하나가 [미리 보기]로 옵니다
-   - [지금 확인]: 처음 한 번은 지금까지의 공지를 "이미 본 것"으로 기록만 합니다 (옛 공지로 알림이 쏟아지지 않게). 그다음부터 새 공지만 보냅니다.
-   - 아이폰은 Safari → [공유] → [홈 화면에 추가]로 설치한 앱에서만 받습니다 (iOS 16.4 이상)
-   - 예약이 도는지: `select * from cron.job_run_details order by start_time desc limit 5;` · 백엔드 호출 결과: `select * from net._http_response order by created desc limit 5;` · 자세한 오류는 Render → Logs
-
-동작 방식
-- 키워드는 대소문자 · 띄어쓰기를 무시하고 제목에서 찾습니다 ("합격자 발표" = "합격자발표"). 한 번 확인에 한 기기로 최대 3개.
-- 알림: 제목 "새 공지 · 충원", 본문은 공지 제목. 누르면 생활관 홈페이지 원문이 열립니다.
-- 키워드를 모두 지우거나 [알림 끄기]를 누르면 그 기기의 등록이 지워지고, 알림을 끈 · 앱을 지운 기기는 다음 발송 때 자동으로 지워집니다.
-- 표: `notice_subscriptions`(기기 · 키워드, 직접 접근 불가 · `save/get/delete_notice_subscription` 함수로만) · `notice_alert_state`(마지막으로 본 공지 번호 · 실행 결과)
-
-### ⑦ 공지 목록을 DB 에 저장 (공지 탭 · 검색을 빠르게)
+### ⑥ 공지 목록을 DB 에 저장 (공지 탭 · 검색을 빠르게)
 
 공지 탭은 Supabase 의 `notices` 표를 브라우저에서 바로 읽습니다 (목록 · 검색 모두 0.1초 안팎). 표가 비어 있으면 예전처럼 서버(Render)가 생활관 홈페이지를 그때그때 읽습니다 (느림: 첫 검색 30초쯤).
-표는 ⑥의 1시간마다 예약이 채웁니다: **새 공지는 1쪽만 읽어 매시간 · 전체(약 65쪽)는 하루 한 번 다시 읽어 지워진 글 정리**.
+표는 Supabase `pg_cron` (매시 7분) → Render `/api/v1/notices/sync` (기존 예약 주소 `/api/v1/notice-alerts/run` 도 호환) 예약이 채웁니다: **새 공지는 매시간 · 전체(약 65쪽)는 하루 한 번 다시 읽어 지워진 글 정리**.
 
-1. **마이그레이션** `20261202000000_notices_table.sql` 실행 (SQL Editor)
-2. ⑥의 3 · 4번(`NOTICE_JOB_SECRET` · `private.app_secrets`)이 되어 있어야 1시간마다 채워집니다. 알림 키(VAPID)는 없어도 됩니다.
-3. **처음 채우기**: 관리자 페이지 → **[알림]** → [지금 확인] (약 30초). "저장된 공지" 가 1,300개쯤이면 끝. 이때부터 공지 탭이 표를 읽습니다.
+1. **마이그레이션** `20261101000000_notice_alerts.sql` (pg_cron 예약 생성) · `20261202000000_notices_table.sql` 실행 (SQL Editor)
+2. **Render 환경변수** (Environment): `NOTICE_JOB_SECRET` = 긴 임의 문자열 (예: `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`)
+3. **DB 에 백엔드 주소와 비밀 값 등록** (SQL Editor, 비밀 값만 바꿔서 실행 — 이 SQL 은 저장소에 두지 않습니다):
+   ```sql
+   insert into private.app_secrets (key, value) values
+     ('notice_job_url', 'https://jbnu-dormitory-sys.onrender.com/api/v1/notices/sync'),
+     ('notice_job_secret', '<2번 NOTICE_JOB_SECRET 과 같은 값>')
+   on conflict (key) do update set value = excluded.value;
+   ```
+4. **처음 채우기**: 관리자 페이지 → **[공지]** → [지금 채우기] (약 30초). "저장된 공지" 가 1,300개쯤이면 끝. 이때부터 공지 탭이 표를 읽습니다.
 - 표: `notices`(글 번호 · 제목 · 등록일 · 고정 여부, 누구나 읽기만 · 쓰기는 서버만) · `notice_sync_state`(마지막으로 채운 시각 · 결과, 직접 접근 불가)
 
 ## 화면 구성
 
 - **홈(`/`) = 생활관 안내**: 호관 소개 · 생활관비 · 식당 시간 등. 예전 주소 `/dorms` 는 홈으로 옮겨 갑니다.
-- **공지사항(`/notices`)**: 생활관 홈페이지 공지를 10개씩 이어 불러오기. Supabase `notices` 표(⑦, 1시간마다 채움)를 바로 읽고, 지난번 첫 10개는 기기에 남겨 두어 다시 열면 기다림 없이 보입니다. **검색**: 글자를 치는 즉시 받아 둔 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채웁니다. 띄어 쓴 낱말이 모두 들어간 글을 최신순으로, 일치하는 부분은 색으로 표시. 표가 비어 있으면 서버(Render)가 생활관 홈페이지에서 직접 찾습니다.
+- **공지사항(`/notices`)**: 생활관 홈페이지 공지를 10개씩 이어 불러오기. Supabase `notices` 표(⑥, 1시간마다 채움)를 바로 읽고, 지난번 첫 10개는 기기에 남겨 두어 다시 열면 기다림 없이 보입니다. **검색**: 글자를 치는 즉시 받아 둔 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채웁니다. 띄어 쓴 낱말이 모두 들어간 글을 최신순으로, 일치하는 부분은 색으로 표시. 표가 비어 있으면 서버(Render)가 생활관 홈페이지에서 직접 찾습니다.
 - **환산점수 계산(`/predict`)**: 페이지 제목 없이 바로 점수 입력표 → 호관별 예상 합격률 → 계산 방법.
 - **내 정보(`/me`)**: 설정(테마 · 애니메이션 줄이기 · 앱 설치 · 공유 · 약관). 로그인은 관리자만 씁니다.
 - 모바일 하단 탭: 홈 · 환산점수 계산 · 내 정보
 
 ## 종료한 기능
 
-룸메이트 찾기(게시판 · 내 정보 · 채팅 · 차단 · 신고), 채팅 푸시 알림, 맞춤 룸메 알림, 공유한 룸메이트 글 미리보기(`/p/:id`), 합격 결과 제보는 화면과 코드에서 없앴습니다.
+룸메이트 찾기(게시판 · 내 정보 · 채팅 · 차단 · 신고), 채팅 푸시 알림, 맞춤 룸메 알림, 공유한 룸메이트 글 미리보기(`/p/:id`), 합격 결과 제보, 공지 키워드 알림은 화면과 코드에서 없앴습니다.
 예전 주소(`/roommates`, `/chats`, `/p/…`, `/me/posts`)는 홈으로 옮겨 갑니다. 코드는 git 기록에 남아 있습니다.
 
-- **DB**: 테이블 · 함수는 지우지 않았습니다 (되살릴 수 있게). 새 데이터는 더 들어오지 않습니다.
+- **DB**: 테이블 · 함수는 지우지 않았습니다 (되살릴 수 있게). 새 데이터는 더 들어오지 않습니다 (`notice_subscriptions` · `notice_alert_state` 포함).
 - **Supabase Edge Function `send-chat-push`** 와 그 비밀 값(VAPID 키 등), `private.app_secrets` 의 `push_function_url` · `push_webhook_secret` 은 더 쓰지 않습니다. Dashboard 에서 지워도 됩니다.
-- **Vercel 환경변수 `VITE_VAPID_PUBLIC_KEY`** 도 더 쓰지 않습니다.
+- **Render 환경변수 `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` · `VAPID_SUBJECT`**, **Vercel 환경변수 `VITE_VAPID_PUBLIC_KEY`** 도 더 쓰지 않습니다.
 - 예전 데이터를 완전히 지우고 싶으면 Table Editor 에서 해당 테이블 행을 지우거나, 필요할 때 별도 마이그레이션으로 테이블을 지우세요 (되돌릴 수 없음).
 
 ## 구글 로그인 설정 (관리자 로그인용)
@@ -281,7 +257,7 @@ UptimeRobot 이 `/health` 를 계속 부르므로 방학처럼 방문자가 없�
 - **학점 통계**: 점수 계산 기록으로 단과대학별 학점의 건수·평균·중앙값·가운데 50%(하위 25%~상위 25%)·최저·최고. 기간(전체/90/30/7일)·성별·"같은 IP 는 최근 1건만"으로 보기, 분포 차트 + 표
   (기록은 계산 단위라 같은 사람이 여러 번 계산하면 여러 건. 5건 미만인 단과대학은 흐리게 표시)
 - **설정**: 후원 메뉴(개발자 삼각김밥 사주기) 켜기/끄기. 끄면 헤더·모바일 메뉴·하단에서 사라지고 `/support` 는 없는 페이지로 보임
-- **알림**: 공지 키워드 알림의 상태(알림 키 · 예약 비밀 값 설정 여부, 알림을 켠 기기 수, 마지막 확인 시각과 결과), 저장된 공지 수 · 마지막 채움(⑦), [지금 확인] · [이 기기로 테스트 알림] · [최근 공지로 미리 보내기]. 관리자인지는 서버(Render)가 Supabase 로그인 토큰과 `admins` 테이블로 다시 확인합니다.
+- **공지**: 저장된 공지 수 · 마지막 채움(⑥) · 예약 비밀 값 설정 여부 확인 및 [지금 채우기]. 관리자인지는 서버(Render)가 Supabase 로그인 토큰과 `admins` 테이블로 다시 확인합니다.
 - **기록**: 관리 기록, 점수 계산 기록(성별 · IP 키와 같은 키의 기록 수, 키를 누르면 그 키만), 예측 요청 기록 (최신순, 한국 시간 · 연도 두 자리). 쪽 번호 사이의 … 를 누르면 쪽 번호를 직접 입력
 - **IP 키**: IP 주소는 저장하지 않고, DB 트리거가 요청 헤더의 IP 에 비밀 값(`private.app_secrets`, API 로 못 읽음)을 섞어 SHA-256 으로 바꾼 앞 10글자만 남깁니다. 같은 IP 면 같은 키라 반복 기록을 묶어 볼 수 있지만 키로 IP 를 되찾을 수는 없습니다.
 - 데모 모드(Supabase 미연결)에서는 개발 서버(`npm run dev`)에서 데모 계정으로 로그인하면 관리자 페이지를 볼 수 있고, 이 브라우저의 데이터로 동작합니다.

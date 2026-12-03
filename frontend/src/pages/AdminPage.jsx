@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AdminActivity from '../components/admin/AdminActivity.jsx'
 import AdminFirstScores from '../components/admin/AdminFirstScores.jsx'
-import AdminNoticeAlerts from '../components/admin/AdminNoticeAlerts.jsx'
+import AdminNotices from '../components/admin/AdminNotices.jsx'
 import AdminGpaStats from '../components/admin/AdminGpaStats.jsx'
 import AdminOverview from '../components/admin/AdminOverview.jsx'
 import AdminSettings from '../components/admin/AdminSettings.jsx'
@@ -19,7 +19,7 @@ const TABS = [
   { id: 'first', label: '첫 계산' },
   { id: 'gpa', label: '학점 통계' },
   { id: 'activity', label: '기록' },
-  { id: 'alerts', label: '알림' },
+  { id: 'notices', label: '공지' },
   { id: 'settings', label: '설정' },
 ]
 
@@ -162,7 +162,7 @@ export default function AdminPage() {
           {tab === 'first' && <AdminFirstScores />}
           {tab === 'gpa' && <AdminGpaStats />}
           {tab === 'activity' && <AdminActivity initial={initial} />}
-          {tab === 'alerts' && <AdminNoticeAlerts notify={notify} />}
+          {tab === 'notices' && <AdminNotices notify={notify} />}
           {tab === 'settings' && <AdminSettings notify={notify} />}
         </div>
       </div>

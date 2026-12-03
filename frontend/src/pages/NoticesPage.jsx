@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { IconAlert, IconClose, IconExternal, IconSearch } from '../components/common/Icons.jsx'
 import PageHeader from '../components/common/PageHeader.jsx'
-import NoticeAlerts from '../components/notices/NoticeAlerts.jsx'
 import { OFFICIAL_DORM_URL, isSupabaseConfigured } from '../config.js'
 import { loadNotices } from '../lib/notices.js'
 import './NoticesPage.css'
@@ -192,9 +191,6 @@ export default function NoticesPage() {
       <PageHeader title="공지사항" lead="생활관 홈페이지의 공지를 모아 보여 드려요. 누르면 원문이 열려요." />
 
       <div className="container notices-page">
-        {/* 키워드 알림 (알림 기능을 설정하지 않았으면 숨김) */}
-        <NoticeAlerts />
-
         <div className="notice-search" role="search">
           <IconSearch className="notice-search-icon" width={18} height={18} aria-hidden="true" />
           <input
