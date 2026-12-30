@@ -21,20 +21,6 @@ const INITIAL_FORM = {
 // 입력을 멈추고 이만큼 지나면 환산점수를 기록한다 (타이핑 중간값은 기록하지 않음)
 const RECORD_DELAY_MS = 1500
 
-const SCORE_RULES = [
-  {
-    title: '상점 · 벌점',
-    // 평점에 ±0.009 → 90점 만점 환산 후 환산점수로는 1점당 ±0.18 (0.009 ÷ 4.5 × 90)
-    range: '1점당 ±0.18',
-    body: '상점 1점마다 환산점수가 0.18점 오르고, 벌점 1점마다 0.18점 내려갑니다. 전년도 생활관 입주생에게만 반영돼요.',
-  },
-  {
-    title: '거리점수',
-    range: '5 ~ 10점',
-    body: ['거리(km) 기준: PC 카카오맵 → 길찾기', '출발지: 전북대학교 생활관 관리동', '도착지: 학생 주소의 시·군·구청'],
-  },
-]
-
 function BlockHead({ id, title, desc }) {
   return (
     <header className="block-head">
@@ -142,23 +128,6 @@ export default function PredictPage() {
             <div className="formula-card">
               <FormulaDisplay />
               <p className="formula-note">최종 점수는 소수점 셋째 자리에서 반올림합니다.</p>
-            </div>
-            <div className="rule-grid">
-              {SCORE_RULES.map(({ title, range, body }) => (
-                <article key={title} className="card rule-card">
-                  <h3>{title}</h3>
-                  <p className="rule-range">{range}</p>
-                  {Array.isArray(body) ? (
-                    <ul className="rule-lines">
-                      {body.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>{body}</p>
-                  )}
-                </article>
-              ))}
             </div>
           </div>
         </section>

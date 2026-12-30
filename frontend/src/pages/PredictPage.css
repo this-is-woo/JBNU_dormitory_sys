@@ -126,60 +126,6 @@
   color: var(--c-text-3);
 }
 
-.rule-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-.rule-card {
-  padding: 24px;
-}
-
-.rule-card h3 {
-  font-size: 17px;
-}
-
-.rule-range {
-  margin: 2px 0 10px;
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--c-primary-text);
-}
-
-.rule-card p:last-child {
-  font-size: 15px;
-  color: var(--c-text-2);
-}
-
-.rule-lines {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--c-text-2);
-}
-
-.rule-lines li {
-  position: relative;
-  padding-left: 12px;
-}
-
-.rule-lines li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.62em;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--c-text-3);
-}
-
 @media (max-width: 760px) {
   .home-block {
     gap: 16px;
@@ -188,15 +134,6 @@
 
   .formula-card {
     padding: 28px 12px 20px;
-  }
-
-  .rule-grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
-  .rule-card {
-    padding: 22px 20px;
   }
 
   .block-actions .btn {
