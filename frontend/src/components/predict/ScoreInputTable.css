@@ -40,6 +40,17 @@
   color: var(--c-text-3);
 }
 
+.label-hint {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.mobile-label {
+  display: none;
+}
+
 .score-table thead th:first-child {
   border-top-left-radius: calc(var(--radius-lg) - 1px);
 }
@@ -181,6 +192,25 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--c-text-3);
+  }
+
+  .score-table tbody td.has-mobile-label::before {
+    display: none;
+  }
+
+  .mobile-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--c-text-3);
+  }
+
+  .mobile-label .label-hint {
+    margin-left: 0;
   }
 
   /* 환산점수: 입력 칸 아래 구분선 + 한 줄 */

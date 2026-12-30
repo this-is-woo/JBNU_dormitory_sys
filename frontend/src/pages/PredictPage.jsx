@@ -83,7 +83,7 @@ export default function PredictPage() {
       {/* 페이지 제목 없이 바로 환산점수 계산부터 */}
       <div className="container home-blocks">
         <section className="home-block" aria-labelledby="block-score">
-          <BlockHead id="block-score" title="환산점수 계산" desc="주소지는 JUMP에 등록된 주소 기준이에요." />
+          <BlockHead id="block-score" title="환산점수 계산" />
           {regionsError && (
             <div className="notice notice-danger" role="alert">
               <IconAlert width={18} height={18} />

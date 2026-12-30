@@ -38,7 +38,7 @@ export default function ScoreInputTable({ form, onChange, regions, college, sigu
               직전학기 학점
             </th>
             <th scope="col">
-              주소지
+              주소지 <span className="label-hint">JUMP에 등록된 주소 기준</span>
             </th>
             <th scope="col">
               상점
@@ -97,7 +97,10 @@ export default function ScoreInputTable({ form, onChange, regions, college, sigu
                 warning="1.0 ~ 4.5 사이, 소수 둘째 자리까지 입력할 수 있어요."
               />
             </td>
-            <td data-label="주소지">
+            <td data-label="주소지" className="has-mobile-label">
+              <p className="mobile-label" aria-hidden="true">
+                주소지 <span className="label-hint">JUMP에 등록된 주소 기준</span>
+              </p>
               <RegionSelect regions={regions} value={form} onChange={onChange} />
               {sigungu && (
                 <p className="cell-note">
