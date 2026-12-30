@@ -1,4 +1,4 @@
-/* 환산점수 계산 페이지: 블록 순서 (환산점수 계산 / 환산점수 계산 방법 / 연도별 커트라인). 페이지 제목 없이 바로 시작 */
+/* 환산점수 계산 페이지: 블록 순서 (환산점수 계산 / 환산점수 계산 방법 / 커트라인). 페이지 제목 없이 바로 시작 */
 .home-blocks {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -128,7 +128,7 @@
 
 .rule-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
 }
 

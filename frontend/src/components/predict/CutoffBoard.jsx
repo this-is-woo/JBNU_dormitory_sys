@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { findCollege } from '../../data/colleges.js'
 import { CURRENT_STUDENT_CUTOFFS, CUTOFF_SOURCE, FRESHMAN_CUTOFFS } from '../../data/cutoffs.js'
-import ChoiceGroup from '../common/ChoiceGroup.jsx'
 import { IconExternal } from '../common/Icons.jsx'
 import './CutoffBoard.css'
 
@@ -161,14 +160,32 @@ export default function CutoffBoard({ collegeCode = '' }) {
   return (
     <div className="co-board">
       <div className="co-controls">
-        <ChoiceGroup label="구분" options={KINDS} value={kind} onChange={setKind} />
-        <ChoiceGroup
-          label="학기"
-          size="sm"
-          options={terms.map((t) => ({ value: t.term, label: t.label.replace('학년도', '') }))}
+        <div className="co-seg" role="radiogroup" aria-label="구분">
+          {KINDS.map((k) => (
+            <button
+              key={k.value}
+              type="button"
+              role="radio"
+              aria-checked={kind === k.value}
+              className={kind === k.value ? 'is-selected' : ''}
+              onClick={() => setKind(k.value)}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="select co-term-select"
+          aria-label="학기 선택"
           value={term.term}
-          onChange={(value) => setTermByKind((m) => ({ ...m, [kind]: value }))}
-        />
+          onChange={(e) => setTermByKind((m) => ({ ...m, [kind]: e.target.value }))}
+        >
+          {terms.map((t) => (
+            <option key={t.term} value={t.term}>
+              {t.label.replace('학년도', '')}
+            </option>
+          ))}
+        </select>
       </div>
 
       <p className="co-lead">

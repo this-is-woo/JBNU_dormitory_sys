@@ -6,8 +6,59 @@
 }
 
 .co-controls {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+}
+
+/* 구분: 재학생 | 신입생 세그먼트 토글 (내 정보 테마 선택과 같은 스타일) */
+.co-seg {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--c-surface-2);
+}
+
+.co-seg button {
+  min-width: 68px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-3);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.co-seg button.is-selected {
+  background: var(--c-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  color: var(--c-text);
+}
+
+.co-term-select {
+  width: auto;
+  min-width: 156px;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .co-term-select {
+    flex: 1;
+    min-width: 0;
+  }
 }
 
 .co-lead {
