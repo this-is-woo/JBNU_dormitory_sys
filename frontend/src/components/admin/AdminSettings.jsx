@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { setSupportEnabled } from '../../lib/admin.js'
 import { useSiteSettings } from '../../lib/siteSettings.js'
 
-/** 사이트 설정: 후원(개발자 삼각김밥 사주기) 메뉴 켜기/끄기 */
+/** 사이트 설정: 후원 메뉴 켜기/끄기 */
 export default function AdminSettings({ notify }) {
   const { supportEnabled } = useSiteSettings()
   const [saving, setSaving] = useState(false)
@@ -22,20 +22,15 @@ export default function AdminSettings({ notify }) {
   }
 
   return (
-    <section className="adm-panel" aria-labelledby="adm-settings-title">
-      <div className="adm-panel-head">
-        <h2 id="adm-settings-title">설정</h2>
-        <p>바꾸면 바로 저장되고 관리 기록에 남아요. 다른 사람 화면에는 새로고침하거나 새로 들어올 때 반영돼요.</p>
+    <section className="adm-section" aria-labelledby="adm-settings-title">
+      <div className="adm-section-head">
+        <h2 id="adm-settings-title">사이트 설정</h2>
       </div>
 
       <div className="adm-setting">
         <div className="adm-setting-text">
-          <strong id="adm-setting-support">후원 메뉴 (개발자 삼각김밥 사주기)</strong>
-          <p>
-            {supportEnabled
-              ? '켜져 있어요. 헤더·모바일 메뉴·하단에 후원 메뉴가 보이고 후원 페이지를 열 수 있어요.'
-              : '꺼져 있어요. 메뉴에서 사라지고, 후원 페이지 주소로 들어와도 없는 페이지로 보여요.'}
-          </p>
+          <strong id="adm-setting-support">후원 메뉴 (삼각김밥 사주기)</strong>
+          <p>{supportEnabled ? '메뉴와 후원 페이지가 노출 중이에요.' : '메뉴와 후원 페이지가 숨겨져 있어요.'}</p>
         </div>
         <button
           type="button"
@@ -49,7 +44,6 @@ export default function AdminSettings({ notify }) {
           <span className="adm-switch-knob" />
         </button>
       </div>
-
     </section>
   )
 }

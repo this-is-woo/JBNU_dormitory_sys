@@ -1,7 +1,5 @@
 /* 관리자 페이지 (/admin) */
 
-/* 차트 색: 한 지표 = 한 색(파랑). 밝은·어두운 화면의 카드 배경에서 대비·색각 검사를 통과한 단계
-   학점 분포: 막대(가운데 50%)는 옅은 단계, 평균 점은 진한 단계 — 같은 파랑의 두 단계라 한 지표로 읽힌다 */
 :root {
   --viz-series: #2a78d6;
   --viz-series-active: #1c5cab;
@@ -29,19 +27,36 @@
 }
 
 .adm-gate {
-  padding-bottom: 96px;
+  padding-bottom: 80px;
 }
 
 .adm-page {
   display: grid;
-  gap: 28px;
-  padding-bottom: 96px;
+  gap: 24px;
+  max-width: 920px;
+  padding-bottom: 80px;
+}
+
+.adm-stack {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  transition: opacity 0.15s;
+}
+
+.adm-stack.is-loose {
+  gap: 32px;
+}
+
+.adm-stack.is-loading,
+.adm-table-wrap.is-loading {
+  opacity: 0.55;
 }
 
 .adm-empty {
-  padding: 32px 0;
+  padding: 36px 0;
   text-align: center;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--c-text-3);
 }
 
@@ -49,60 +64,34 @@
   color: var(--c-text-3);
 }
 
-.adm-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--c-primary-text);
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.adm-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.adm-danger-text {
+.adm-hint {
+  font-size: 13px;
   color: var(--c-text-3);
 }
 
-.adm-danger-text:hover:not(:disabled) {
-  color: var(--c-danger);
-}
-
-/* ── 탭 ── */
+/* ── 상단 4탭 ── */
 .adm-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--c-border);
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   scroll-margin-top: calc(var(--header-h) + 12px);
-  scrollbar-width: none;
-}
-
-.adm-tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .adm-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin-bottom: -1px;
-  padding: 12px 14px;
+  height: 38px;
+  padding: 0 8px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 9px;
   background: none;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--c-text-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-3);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .adm-tab:hover {
@@ -110,493 +99,120 @@
 }
 
 .adm-tab.is-active {
-  border-bottom-color: var(--c-text);
-  font-weight: 700;
+  background: var(--c-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
   color: var(--c-text);
 }
 
-.adm-tab-badge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--c-danger);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-  color: #fff;
+/* ── 통계 서브 세그먼트 ── */
+.adm-seg {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  width: fit-content;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--c-surface-2);
 }
 
-/* ── 패널 공통 ── */
-.adm-panel {
-  display: grid;
-  gap: 18px;
-}
-
-.adm-panel-head h2 {
-  font-size: 22px;
-}
-
-.adm-panel-head p {
-  margin-top: 4px;
+.adm-seg button {
+  min-width: 104px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   font-size: 14px;
+  font-weight: 600;
   color: var(--c-text-3);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
-.adm-filters {
-  display: grid;
-  gap: 10px;
+.adm-seg button.is-selected {
+  background: var(--c-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  color: var(--c-text);
 }
 
-.adm-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.adm-filter-row .select {
-  width: auto;
-  min-width: 132px;
-  height: 40px;
-  font-size: 14px;
-}
-
-.adm-search {
-  display: flex;
-  flex: 1 1 280px;
-  gap: 8px;
-}
-
-.adm-search .input {
-  height: 40px;
-  font-size: 14px;
-}
-
-.adm-search .btn {
-  flex: none;
-  height: 40px;
-}
-
-.adm-result-bar {
+/* ── 필터 툴바 ── */
+.adm-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.adm-selects {
+  display: flex;
   gap: 8px;
-  min-height: 34px;
+}
+
+.adm-select {
+  width: auto;
+  min-width: 112px;
+  height: 38px;
+  padding: 0 32px 0 12px;
+  border-radius: 10px;
   font-size: 14px;
+  font-weight: 500;
+}
+
+.adm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--c-text-2);
+  cursor: pointer;
+  user-select: none;
 }
 
-.adm-result-bar strong {
-  font-size: 16px;
-  color: var(--c-text);
+.adm-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--c-primary);
+  cursor: pointer;
 }
 
-/* 다시 불러오는 동안 이전 목록을 흐리게 두고 자리를 지킨다 */
-.adm-grid,
-.adm-table-wrap,
-.adm-overview,
-.adm-gpa {
-  transition: opacity 0.15s;
-}
-
-.adm-grid.is-loading,
-.adm-table-wrap.is-loading,
-.adm-overview.is-loading,
-.adm-gpa.is-loading {
-  opacity: 0.55;
-}
-
-/* ── 카드 ── */
-.adm-grid {
+/* ── 섹션 ── */
+.adm-section {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
   gap: 14px;
-}
-
-.adm-card {
-  display: grid;
-  align-content: start;
-  gap: 12px;
   min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  background: var(--c-surface);
 }
 
-.adm-card.is-hidden {
-  border-style: dashed;
-  border-color: var(--c-border-strong);
-  background: var(--c-bg);
-}
-
-.adm-card[aria-busy='true'] {
-  opacity: 0.6;
-}
-
-.adm-card-head {
+.adm-section-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
 }
 
-.adm-card-title {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.adm-card-title strong {
-  font-size: 16px;
+.adm-section-head h2,
+.adm-section-head h3 {
+  font-size: 18px;
   font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
-.adm-card-title strong span {
-  font-weight: 500;
-  color: var(--c-text-2);
-}
-
-.adm-card-title > span {
-  font-size: 13px;
-  color: var(--c-text-3);
-}
-
-.adm-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.adm-author {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  font-size: 14px;
-  color: var(--c-text-3);
-}
-
-.adm-content {
-  font-size: 15px;
-  line-height: 1.65;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.adm-content.is-clamped {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.adm-content.is-empty {
-  color: var(--c-text-3);
-}
-
-.adm-more {
+.adm-section-head p {
   margin-top: 2px;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text-3);
-  cursor: pointer;
-}
-
-.adm-more:hover {
-  color: var(--c-text);
-}
-
-.adm-meta,
-.adm-stats,
-.adm-people {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 0;
-  font-size: 13px;
-}
-
-.adm-meta div,
-.adm-stats div {
-  display: flex;
-  gap: 6px;
-}
-
-.adm-meta dt,
-.adm-stats dt,
-.adm-people dt {
-  color: var(--c-text-3);
-}
-
-.adm-meta dd,
-.adm-stats dd,
-.adm-people dd {
-  margin: 0;
-  color: var(--c-text);
-}
-
-.adm-stats dd {
-  font-weight: 600;
-}
-
-.adm-stats small {
-  font-weight: 500;
-  color: var(--c-warning);
-}
-
-.adm-people {
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.adm-people div {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 8px;
-}
-
-.adm-people dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.adm-email {
-  overflow-wrap: anywhere;
-}
-
-.adm-quote {
-  margin: 0;
-  padding: 10px 14px;
-  border-left: 3px solid var(--c-warning);
-  border-radius: 0 var(--radius) var(--radius) 0;
-  background: var(--c-warning-soft);
-  font-size: 14px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.adm-quote span {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-warning);
-}
-
-.adm-snapshot {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-  background: var(--c-bg);
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.adm-snapshot-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3);
-}
-
-.adm-snapshot-facts {
-  font-size: 13px;
-  color: var(--c-text-2);
-}
-
-.adm-snapshot b {
-  margin-right: 6px;
-  font-weight: 600;
-  color: var(--c-text-2);
-}
-
-.adm-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--c-border);
-}
-
-/* ── 운영자 메모 ── */
-.adm-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font-size: 14px;
-}
-
-.adm-note-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3);
-}
-
-.adm-note p {
-  flex: 1 1 160px;
-  min-width: 0;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.adm-note p.is-empty {
-  color: var(--c-text-3);
-}
-
-.adm-note .btn-sm {
-  height: 28px;
-  padding: 0 10px;
-  font-size: 13px;
-}
-
-.adm-note.is-editing {
-  display: grid;
-  gap: 8px;
-}
-
-.adm-note.is-editing label {
-  display: grid;
-  gap: 6px;
-}
-
-.adm-note.is-editing .adm-note-label {
-  display: flex;
-  justify-content: space-between;
-}
-
-.adm-note-error {
-  font-size: 13px;
-  color: var(--c-danger);
-}
-
-.adm-note-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-/* ── 창 ── */
-.adm-confirm,
-.adm-suspend {
-  display: grid;
-  gap: 16px;
-}
-
-.adm-suspend-now {
-  font-size: 15px;
-  color: var(--c-text-2);
-}
-
-.adm-suspend-now strong {
-  color: var(--c-danger);
-}
-
-.adm-date {
-  display: grid;
-  gap: 6px;
-  margin-top: 10px;
   font-size: 13px;
   color: var(--c-text-3);
 }
 
-.adm-date .input {
-  max-width: 220px;
-}
-
-/* ── 표 ── */
-.adm-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-}
-
-.adm-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.adm-table th,
-.adm-table td {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--c-border);
-  text-align: left;
-  white-space: nowrap;
-  vertical-align: top;
-}
-
-.adm-table thead th {
-  background: var(--c-surface);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text-2);
-}
-
-.adm-table tbody th {
-  font-weight: 500;
-}
-
-.adm-table tr:last-child > * {
-  border-bottom: 0;
-}
-
-.adm-table .is-num {
-  text-align: right;
-}
-
-.adm-table .adm-cell-wrap {
-  min-width: 160px;
-  max-width: 360px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-/* 펼친 표가 넓어도 페이지가 아니라 표 안에서 가로로 밀리게 (격자 칸은 기본값이 "내용 너비 이상"이다) */
-.adm-table-toggle {
-  min-width: 0;
-}
-
-.adm-table-toggle summary {
-  display: inline-block;
-  padding: 6px 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--c-text-2);
-  cursor: pointer;
-}
-
-.adm-table-toggle[open] summary {
-  margin-bottom: 8px;
-}
-
-/* ── 개요 ── */
-.adm-overview {
-  display: grid;
-  gap: 36px;
-}
-
+/* ── KPI 타일 ── */
 .adm-stats-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+.adm-stats-row.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .adm-stat {
@@ -616,7 +232,7 @@
 
 .adm-stat.is-link {
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
 
 .adm-stat.is-link:hover {
@@ -626,17 +242,15 @@
 .adm-stat-label {
   font-size: 13px;
   font-weight: 500;
-  color: var(--c-text-2);
+  color: var(--c-text-3);
 }
 
-/* 큰 숫자는 산세리프 + 기본(비례) 숫자 폭 */
 .adm-stat-value {
   font-family: var(--font-sans);
-  font-size: 30px;
-  font-weight: 600;
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  font-variant-numeric: normal;
 }
 
 .adm-stat-sub {
@@ -666,36 +280,144 @@
   color: var(--c-text-3);
 }
 
-.adm-section {
-  display: grid;
-  gap: 14px;
-}
-
-.adm-section-head {
+/* ── 표 ── */
+.adm-result-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+  color: var(--c-text-2);
 }
 
-.adm-section-head h2,
-.adm-section-head h3 {
-  font-size: 20px;
+.adm-result-bar strong {
+  font-size: 15px;
+  color: var(--c-text);
 }
 
-.adm-section-head p {
+.adm-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  transition: opacity 0.15s;
+}
+
+.adm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.adm-table th,
+.adm-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--c-border);
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.adm-table thead th {
+  background: var(--c-surface);
   font-size: 13px;
+  font-weight: 600;
   color: var(--c-text-3);
 }
 
-.adm-trends {
-  display: grid;
-  /* 차트가 몇 개든 한 줄에 나란히, 좁으면 한 줄에 하나 */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-  gap: 12px;
+.adm-table tbody th {
+  font-weight: 500;
 }
 
+.adm-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.adm-table .is-num {
+  text-align: right;
+}
+
+.adm-table tr.is-total > * {
+  background: var(--c-surface);
+  font-weight: 700;
+}
+
+.adm-table-toggle {
+  min-width: 0;
+}
+
+.adm-table-toggle summary {
+  display: inline-block;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-3);
+  cursor: pointer;
+}
+
+.adm-table-toggle summary:hover {
+  color: var(--c-text);
+}
+
+.adm-table-toggle[open] summary {
+  margin-bottom: 8px;
+}
+
+/* ── IP 키 ── */
+.adm-client {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.adm-client-key {
+  padding: 2px 6px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-surface);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--c-text-2);
+  cursor: pointer;
+}
+
+.adm-client-key:hover,
+.adm-client-key.is-active {
+  border-color: var(--c-text);
+  color: var(--c-text);
+}
+
+.adm-client-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.adm-client-count.is-many {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--c-warning-soft, var(--c-surface-2));
+  color: var(--c-warning, var(--c-text));
+}
+
+.adm-client-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-client-filter code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--c-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text);
+}
+
+/* ── 막대 차트 (추이 · 히스토그램) ── */
 .adm-trend {
   display: grid;
   gap: 10px;
@@ -798,259 +520,7 @@
   color: var(--c-text);
 }
 
-.adm-log-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  list-style: none;
-}
-
-.adm-log-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--c-border);
-  font-size: 14px;
-}
-
-.adm-log-list li:last-child {
-  border-bottom: 0;
-}
-
-.adm-log-list li > span:first-child {
-  min-width: 128px;
-  color: var(--c-text-3);
-}
-
-.adm-log-list .adm-muted {
-  overflow-wrap: anywhere;
-}
-
-/* ── 설정 ── */
-.adm-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg);
-  background: var(--c-surface);
-}
-
-.adm-setting-text {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.adm-setting-text strong {
-  font-size: 16px;
-}
-
-.adm-setting-text p {
-  font-size: 14px;
-  color: var(--c-text-3);
-}
-
-/* 신고 당시 대화 */
-.adm-chat {
-  display: grid;
-  gap: 4px;
-  max-height: 280px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  font-size: 13px;
-}
-
-.adm-chat li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  overflow-wrap: anywhere;
-}
-
-.adm-chat li.is-target {
-  background: var(--c-warning-soft);
-}
-
-.adm-chat b {
-  flex: none;
-  font-weight: 600;
-}
-
-.adm-chat time {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--c-text-3);
-}
-
-/* 점수 계산 기록: 같은 IP 키 */
-.adm-client {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.adm-client-key {
-  padding: 2px 6px;
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  background: var(--c-surface);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  color: var(--c-text-2);
-  cursor: pointer;
-}
-
-.adm-client-key:hover,
-.adm-client-key.is-active {
-  border-color: var(--c-text);
-  color: var(--c-text);
-}
-
-.adm-client-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--c-text-3);
-}
-
-/* 같은 IP 에서 5건 이상: 반복 기록일 수 있어 눈에 띄게 */
-.adm-client-count.is-many {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--c-warning-soft, var(--c-surface-2));
-  color: var(--c-warning, var(--c-text));
-}
-
-.adm-client-filter {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-}
-
-.adm-client-filter code {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text);
-}
-
-.adm-setting-control {
-  display: flex;
-  flex: none;
-  gap: 8px;
-  align-items: center;
-}
-
-.adm-setting-control .select {
-  width: auto;
-  min-width: 140px;
-}
-
-@media (max-width: 560px) {
-  .adm-setting:has(.adm-setting-control) {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .adm-setting-control .select {
-    flex: 1;
-  }
-}
-
-.adm-switch {
-  position: relative;
-  flex: none;
-  width: 48px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--c-border-strong);
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.adm-switch.is-on {
-  background: var(--c-primary);
-}
-
-.adm-switch:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.adm-switch:focus-visible {
-  outline: 2px solid var(--c-primary);
-  outline-offset: 3px;
-}
-
-.adm-switch-knob {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.15s;
-}
-
-.adm-switch.is-on .adm-switch-knob {
-  transform: translateX(20px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .adm-switch,
-  .adm-switch-knob {
-    transition: none;
-  }
-}
-
-/* ── 학점 통계 ── */
-.adm-gpa {
-  display: grid;
-  gap: 28px;
-}
-
-.adm-gpa-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-}
-
-.adm-gpa-foot {
-  display: grid;
-  gap: 2px;
-  font-size: 13px;
-  color: var(--c-text-3);
-}
-
-.adm-table-caption {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--c-border);
-  font-size: 12px;
-  text-align: left;
-  color: var(--c-text-3);
-}
-
-.adm-table tr.is-total > * {
-  background: var(--c-surface);
-  font-weight: 700;
-}
-
-/* 분포 차트: 줄마다 [단과대학 | 눈금 위의 막대 | 평균] */
+/* ── 학점 분포 차트 ── */
 .adm-range {
   display: grid;
   gap: 14px;
@@ -1140,7 +610,6 @@
   list-style: none;
 }
 
-/* 점 둘레(--ring)는 줄 배경과 같은 색이라 막대·선 위에서도 점이 떨어져 보인다 */
 .adm-range-row {
   --ring: var(--c-surface);
   min-height: 44px;
@@ -1193,7 +662,6 @@
   min-height: 16px;
 }
 
-/* 양 끝 눈금 글자와 점이 넘치지 않게 안쪽으로 들인 영역. 모든 줄과 눈금이 같은 영역을 쓴다 */
 .adm-range-track {
   position: absolute;
   inset: 0 12px;
@@ -1243,7 +711,6 @@
   right: 0;
 }
 
-/* 최저값이 눈금보다 낮으면 왼쪽 끝 세로 막대 대신 ◂ */
 .adm-range-whisker.is-clipped::before {
   top: -3.5px;
   left: -4px;
@@ -1284,7 +751,6 @@
   background: var(--viz-dot-active);
 }
 
-/* 기록이 적은 줄은 표시만 흐리게 (툴팁까지 흐려지지 않게 줄 전체가 아니라 표시에만) */
 .adm-range-row.is-sparse :is(.adm-range-whisker, .adm-range-iqr, .adm-range-dot, .adm-range-value) {
   opacity: 0.45;
 }
@@ -1321,44 +787,77 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 휴대폰: 이름·평균을 한 줄에, 막대는 그 아래 전체 폭으로 */
-@media (max-width: 640px) {
-  .adm-range {
-    padding: 14px 12px 10px;
-  }
-
-  .adm-range-axis,
-  .adm-range-row {
-    padding: 0 4px;
-  }
-
-  .adm-range-axis {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'strip';
-  }
-
-  .adm-range-axis .adm-range-name,
-  .adm-range-axis .adm-range-value {
-    display: none;
-  }
-
-  .adm-range-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name value'
-      'strip strip';
-    padding-top: 6px;
-  }
-
-  .adm-range-name {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 8px;
-  }
+/* ── 설정 카드 ── */
+.adm-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
 }
 
-/* ── 알림 (작업 결과) ── */
+.adm-setting-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.adm-setting-text strong {
+  font-size: 15px;
+}
+
+.adm-setting-text p {
+  font-size: 13px;
+  color: var(--c-text-3);
+}
+
+.adm-switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-border-strong);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.adm-switch.is-on {
+  background: var(--c-primary);
+}
+
+.adm-switch:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.adm-switch:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 3px;
+}
+
+.adm-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s;
+}
+
+.adm-switch.is-on .adm-switch-knob {
+  transform: translateX(20px);
+}
+
+/* ── 토스트 ── */
 .adm-toast-region {
   position: fixed;
   left: 50%;
@@ -1397,47 +896,83 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .adm-switch,
+  .adm-switch-knob,
   .adm-toast {
+    transition: none;
     animation: none;
   }
 }
 
 @media (max-width: 640px) {
   .adm-page {
-    gap: 20px;
+    gap: 18px;
   }
 
-  .adm-card {
-    padding: 16px;
+  .adm-seg {
+    width: 100%;
   }
 
-  .adm-filter-row .select {
-    flex: 1 1 130px;
+  .adm-selects {
+    width: 100%;
   }
 
-  .adm-people div {
-    grid-template-columns: 1fr;
-    gap: 0;
+  .adm-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .adm-stats-row.is-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .adm-stats-row.is-three > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .adm-stat {
+    padding: 14px 16px;
   }
 
   .adm-stat-value {
-    font-size: 26px;
+    font-size: 22px;
+  }
+
+  .adm-range {
+    padding: 14px 12px 10px;
+  }
+
+  .adm-range-axis,
+  .adm-range-row {
+    padding: 0 4px;
+  }
+
+  .adm-range-axis {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'strip';
+  }
+
+  .adm-range-axis .adm-range-name,
+  .adm-range-axis .adm-range-value {
+    display: none;
+  }
+
+  .adm-range-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name value'
+      'strip strip';
+    padding-top: 6px;
+  }
+
+  .adm-range-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
   }
 
   .adm-toast {
     border-radius: 14px;
   }
-}
-
-/* ── 공지 목록 동기화 ── */
-.adm-sync-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.adm-sync-result {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--c-text-2);
 }

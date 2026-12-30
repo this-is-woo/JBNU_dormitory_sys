@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AdminActivity from '../components/admin/AdminActivity.jsx'
 import AdminFirstScores from '../components/admin/AdminFirstScores.jsx'
-import AdminNotices from '../components/admin/AdminNotices.jsx'
 import AdminGpaStats from '../components/admin/AdminGpaStats.jsx'
+import AdminNotices from '../components/admin/AdminNotices.jsx'
 import AdminOverview from '../components/admin/AdminOverview.jsx'
 import AdminSettings from '../components/admin/AdminSettings.jsx'
 import LoginModal from '../components/auth/LoginModal.jsx'
@@ -16,12 +16,25 @@ import './AdminPage.css'
 
 const TABS = [
   { id: 'overview', label: '개요' },
-  { id: 'first', label: '첫 계산' },
-  { id: 'gpa', label: '학점 통계' },
+  { id: 'stats', label: '통계' },
   { id: 'activity', label: '기록' },
-  { id: 'notices', label: '공지' },
-  { id: 'settings', label: '설정' },
+  { id: 'manage', label: '운영' },
 ]
+
+const STATS_VIEWS = [
+  { id: 'first', label: '첫 환산점수' },
+  { id: 'gpa', label: '단과대 학점' },
+]
+
+// 예전 6탭 주소(?tab=first, ?tab=gpa, ?tab=notices, ?tab=settings) 호환
+function resolveTab(rawTab, rawView) {
+  if (rawTab === 'first') return { tab: 'stats', view: 'first' }
+  if (rawTab === 'gpa') return { tab: 'stats', view: 'gpa' }
+  if (rawTab === 'notices' || rawTab === 'settings') return { tab: 'manage', view: 'first' }
+  const tab = TABS.some((t) => t.id === rawTab) ? rawTab : 'overview'
+  const view = STATS_VIEWS.some((v) => v.id === rawView) ? rawView : 'first'
+  return { tab, view }
+}
 
 const LOGIN_POINTS = ['관리자 구글 계정으로 로그인해 주세요.', '관리 권한은 서버에서 한 번 더 확인해요.']
 
@@ -38,8 +51,7 @@ function AdminShell({ children }) {
 export default function AdminPage() {
   const { status, adminStatus, isAdminEmail, signIn, signInWithIdToken } = useAdmin()
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'overview'
-  const initial = { search: params.get('q') ?? '', status: params.get('status') }
+  const { tab, view } = resolveTab(params.get('tab'), params.get('view'))
   const [overview, setOverview] = useState({ status: 'loading' })
   const [flash, setFlash] = useState(null)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -49,7 +61,7 @@ export default function AdminPage() {
   const loadOverview = useCallback(() => {
     setOverview((o) => ({ ...o, loading: true }))
     fetchOverview()
-      .then((data) => setOverview({ status: 'ready', data }))
+      .then((data) => setOverview({ status: 'ready', data, loading: false }))
       .catch((err) => setOverview({ status: 'error', message: err.message }))
   }, [])
 
@@ -65,12 +77,10 @@ export default function AdminPage() {
     flashTimer.current = setTimeout(() => setFlash(null), 4000)
   }, [])
 
-  /** 다른 탭으로 이동 (예: 개요 → 점수 계산 기록). search·status 는 이동한 탭의 첫 검색어·필터 */
   const go = useCallback(
-    (nextTab, { search, status: nextStatus } = {}) => {
+    (nextTab, { view: nextView } = {}) => {
       const next = { tab: nextTab }
-      if (search) next.q = search
-      if (nextStatus) next.status = nextStatus
+      if (nextTab === 'stats' && nextView) next.view = nextView
       setParams(next)
       tabsRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     },
@@ -109,7 +119,6 @@ export default function AdminPage() {
   }
 
   if (adminStatus !== 'yes') {
-    // 관리자 이메일인데 DB 에 등록되지 않은 경우만 안내하고, 그 밖에는 없는 페이지처럼 보인다
     if (!isAdminEmail) return <NotFoundPage />
     return (
       <AdminShell>
@@ -130,14 +139,9 @@ export default function AdminPage() {
     )
   }
 
-  const panelKey = `${tab}:${params.toString()}`
-
   return (
     <AdminShell>
-      <PageHeader
-        title="관리자"
-        lead="점수 계산 · 예측 요청 기록과 통계, 사이트 설정을 한곳에서 봐요. 여기서 한 일은 모두 관리 기록에 남아요."
-      />
+      <PageHeader title="관리자" />
 
       <div className="container adm-page">
         <nav className="adm-tabs" role="tablist" aria-label="관리 메뉴" ref={tabsRef}>
@@ -157,13 +161,37 @@ export default function AdminPage() {
           ))}
         </nav>
 
-        <div id="adm-tabpanel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`} key={panelKey}>
+        <div id="adm-tabpanel" role="tabpanel" aria-labelledby={`adm-tab-${tab}`}>
           {tab === 'overview' && <AdminOverview overview={overview} onGo={go} />}
-          {tab === 'first' && <AdminFirstScores />}
-          {tab === 'gpa' && <AdminGpaStats />}
-          {tab === 'activity' && <AdminActivity initial={initial} />}
-          {tab === 'notices' && <AdminNotices notify={notify} />}
-          {tab === 'settings' && <AdminSettings notify={notify} />}
+
+          {tab === 'stats' && (
+            <div className="adm-stack">
+              <div className="adm-seg" role="tablist" aria-label="통계 종류">
+                {STATS_VIEWS.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === v.id}
+                    className={view === v.id ? 'is-selected' : ''}
+                    onClick={() => go('stats', { view: v.id })}
+                  >
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+              {view === 'first' ? <AdminFirstScores /> : <AdminGpaStats />}
+            </div>
+          )}
+
+          {tab === 'activity' && <AdminActivity />}
+
+          {tab === 'manage' && (
+            <div className="adm-stack is-loose">
+              <AdminNotices notify={notify} />
+              <AdminSettings notify={notify} />
+            </div>
+          )}
         </div>
       </div>
 
