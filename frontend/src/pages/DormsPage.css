@@ -2,38 +2,6 @@
   display: grid;
 }
 
-/* 상단 빠른 이동 바 */
-.dorm-jump {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.dorm-jump::-webkit-scrollbar {
-  display: none;
-}
-
-.dorm-jump-chip {
-  flex: none;
-  padding: 6px 13px;
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  background: var(--c-surface);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--c-text-2);
-  text-decoration: none;
-  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
-}
-
-.dorm-jump-chip:hover {
-  border-color: var(--c-border-strong);
-  color: var(--c-text);
-}
-
 /* 성별 필터 바 */
 .dorm-filter-bar {
   display: flex;

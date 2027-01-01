@@ -1,34 +1,17 @@
 import { useState } from 'react'
-import { findCollege } from '../../data/colleges.js'
 import { CURRENT_STUDENT_CUTOFFS, CUTOFF_SOURCE, FRESHMAN_CUTOFFS } from '../../data/cutoffs.js'
+import { buildCutoffCards, sameCollege } from '../../lib/cutoffMatch.js'
 import { formatScore } from '../../lib/score.js'
-import { IconExternal } from '../common/Icons.jsx'
+import { IconChevronRight, IconExternal, IconInfo } from '../common/Icons.jsx'
 import './CutoffBoard.css'
 
 const KINDS = [
   { value: 'current', label: '재학생' },
   { value: 'freshman', label: '신입생' },
 ]
+const GRADES = ['1학년', '2학년', '3학년', '4학년', '대학원']
 const DATA = { current: CURRENT_STUDENT_CUTOFFS, freshman: FRESHMAN_CUTOFFS }
 
-// 단과대학 이름 비교용: 띄어쓰기 · "대학" 을 빼고 (예: "공 과" ↔ "공과대학", "농업생명" ↔ "농업생명과학대학")
-const core = (name) => String(name ?? '').replace(/\s|대학|\(.*?\)/g, '')
-function sameCollege(rowLabel, college) {
-  if (!college) return false
-  const a = core(rowLabel)
-  const b = core(college.name)
-  return a.length >= 2 && b.length >= 2 && (a.startsWith(b) || b.startsWith(a))
-}
-
-/** 내 환산점수로 합격권인지 (재학생 표의 숫자 칸 또는 '전원합격') */
-function isPassable(v, score) {
-  if (score == null || !v) return false
-  if (v === '전원합격') return true
-  const m = String(v).match(/^(\d+(?:\.\d+)?)\*?$/)
-  return m ? score >= Number(m[1]) : false
-}
-
-/** 칸 하나: 숫자는 고정폭, 전원합격 · 미배정 · 지원자 없음은 글자 모양으로 구분 */
 function Value({ v }) {
   if (v === '') return <span className="co-empty" aria-label="해당 없음" />
   if (v === '-') return <span className="co-none" title="지원자 없음">–</span>
@@ -59,8 +42,7 @@ function Notes({ notes }) {
   )
 }
 
-/** 학년(남 · 여) 표: 첫 칸(대학 · 호관)은 가로로 밀어도 고정 */
-function GridSection({ s, college, gender, compareScore }) {
+function GridSection({ s, college }) {
   const width = s.sub.length
   return (
     <section className="co-section">
@@ -104,17 +86,11 @@ function GridSection({ s, college, gender, compareScore }) {
                 <th scope="row" className="co-stick">
                   {label}
                 </th>
-                {values.map((v, i) => {
-                  const colGender = s.sub[i % width]
-                  const genderOk = !gender || colGender === gender
-                  const hit = genderOk && isPassable(v, compareScore)
-                  const cls = [width > 1 ? (colGender === '남' ? 'co-m' : 'co-f') : '', hit ? 'is-hit' : ''].filter(Boolean).join(' ')
-                  return (
-                    <td key={i} className={cls || undefined}>
-                      <Value v={v} />
-                    </td>
-                  )
-                })}
+                {values.map((v, i) => (
+                  <td key={i} className={width > 1 ? (s.sub[i % width] === '남' ? 'co-m' : 'co-f') : undefined}>
+                    <Value v={v} />
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -125,7 +101,7 @@ function GridSection({ s, college, gender, compareScore }) {
   )
 }
 
-function TableSection({ s, gender, compareScore }) {
+function TableSection({ s }) {
   return (
     <section className="co-section">
       <h4>{s.title}</h4>
@@ -146,16 +122,11 @@ function TableSection({ s, gender, compareScore }) {
                 <th scope="row" className="co-stick">
                   {label}
                 </th>
-                {values.map((v, i) => {
-                  const col = s.columns[i + 1]
-                  const genderOk = !gender || (col !== '남' && col !== '여') || col === gender
-                  const hit = genderOk && isPassable(v, compareScore)
-                  return (
-                    <td key={i} className={hit ? 'is-hit' : undefined}>
-                      <Value v={v} />
-                    </td>
-                  )
-                })}
+                {values.map((v, i) => (
+                  <td key={i}>
+                    <Value v={v} />
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -166,23 +137,55 @@ function TableSection({ s, gender, compareScore }) {
   )
 }
 
+function DormCompareRow({ item }) {
+  const showBadge = item.badge && item.status !== 'neutral'
+  return (
+    <li className={`co-card is-${item.status}`}>
+      <div className="co-card-main">
+        <strong className="co-card-name">{item.dorm}</strong>
+        <span className="co-card-meta">
+          {item.cutoffSub ? `${item.cutoffSub} · ${item.meta}` : item.meta}
+        </span>
+      </div>
+      <div className="co-card-right">
+        <span className="co-card-cutoff tabular">
+          {item.cutoffText}
+          {item.tie && <sup className="co-tie">*</sup>}
+        </span>
+        {showBadge && (
+          <span className={`co-badge is-${item.status} tabular`}>
+            {item.badge}
+            {item.diffText ? ` ${item.diffText}` : ''}
+          </span>
+        )}
+      </div>
+    </li>
+  )
+}
+
 /**
- * 커트라인: [재학생 | 신입생] + 학기 드롭다운 → 그 학기의 표들.
- * 재학생은 환산점수(내 점수 이상인 합격권 칸 강조), 신입생은 원거리순이라 지역(거리).
+ * 커트라인: 입력한 성별 · 단과대학 · 환산점수(신입생은 거리) 기준으로 지원 가능한 호관만
+ * 커트라인과 나란히 비교해 보여 준다. 원본 전체 표는 하단 접이식으로 제공.
  */
-export default function CutoffBoard({ collegeCode = '', gender = '', convertedScore = null }) {
+export default function CutoffBoard({ collegeCode = '', gender = '', convertedScore = null, distanceKm = null }) {
   const [kind, setKind] = useState('current')
+  const [grade, setGrade] = useState('1학년')
   const terms = DATA[kind]
   const [termByKind, setTermByKind] = useState({ current: terms[0].term, freshman: FRESHMAN_CUTOFFS[0].term })
   const term = terms.find((t) => t.term === termByKind[kind]) ?? terms[0]
-  const college = findCollege(collegeCode)
-  const compareScore = kind === 'current' ? convertedScore : null
 
-  // 실제로 이 학기 표에 선택한 단과대학 줄이 있을 때만 강조 안내 문구를 보여 준다
-  const hasMatchedCollege =
-    Boolean(college) &&
-    kind === 'current' &&
-    term.sections.some((s) => s.type === 'grid' && s.rows.some(([label]) => sameCollege(label, college)))
+  const isGraduate = collegeCode === 'graduate'
+  const effectiveGrade = isGraduate ? '대학원' : grade
+  const result = buildCutoffCards(kind, term, {
+    collegeCode,
+    gender,
+    grade: effectiveGrade,
+    score: convertedScore,
+    distanceKm,
+  })
+
+  const hasScore = kind === 'current' ? convertedScore != null : distanceKm != null
+  const passCount = result.items.filter((i) => i.status === 'safe' || i.status === 'pass' || i.status === 'allPass').length
 
   return (
     <div className="co-board">
@@ -201,60 +204,118 @@ export default function CutoffBoard({ collegeCode = '', gender = '', convertedSc
             </button>
           ))}
         </div>
-        <select
-          className="select co-term-select"
-          aria-label="학기 선택"
-          value={term.term}
-          onChange={(e) => setTermByKind((m) => ({ ...m, [kind]: e.target.value }))}
-        >
-          {terms.map((t) => (
-            <option key={t.term} value={t.term}>
-              {t.label.replace('학년도', '')}
-            </option>
-          ))}
-        </select>
+
+        <div className="co-selects">
+          <select
+            className="select co-term-select"
+            aria-label="학기 선택"
+            value={term.term}
+            onChange={(e) => setTermByKind((m) => ({ ...m, [kind]: e.target.value }))}
+          >
+            {terms.map((t) => (
+              <option key={t.term} value={t.term}>
+                {t.label.replace('학년도', '')}
+              </option>
+            ))}
+          </select>
+
+          {kind === 'current' && !isGraduate && (
+            <select
+              className="select co-grade-select"
+              aria-label="학년 선택"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
+            >
+              {GRADES.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
-      <p className="co-lead">
-        {kind === 'current'
-          ? '환산점수가 표의 점수 이상이면 합격권이었어요. 학년은 선발 당시 학적 기준이에요.'
-          : '신입생은 거리가 먼 순서로 뽑아요. 주소지가 표의 지역보다 멀면 합격권이었어요.'}
-        {hasMatchedCollege && (
-          <>
-            {' '}
-            고른 <b>{college.name}</b> 줄을 강조했어요.
-          </>
-        )}
-        {compareScore != null && (
-          <>
-            {' '}
-            <span className="co-hit-legend">
-              내 점수(<b className="tabular">{formatScore(compareScore)}</b>점{gender ? ` · ${gender}` : ''}) 이상은 초록색
+      {/* 입력 조건 상태별 안내 또는 내 점수 요약 */}
+      {result.status === 'special' ? (
+        <div className="notice">
+          <IconInfo width={18} height={18} />
+          <p>{result.college.name}은 특성화캠퍼스(익산 · 청운관) 대상이라 전주캠퍼스 커트라인에는 해당하지 않아요.</p>
+        </div>
+      ) : result.status === 'need-gender' ? (
+        <div className="co-prompt">
+          <p>위에서 <b>성별</b>을 선택하면 지원 가능한 호관만 골라 커트라인과 비교해 드려요.</p>
+        </div>
+      ) : result.status === 'need-college' ? (
+        <div className="co-prompt">
+          <p>이 학기는 단과대학별 커트라인이에요. 위에서 <b>단과대학</b>을 선택해 주세요.</p>
+        </div>
+      ) : (
+        <>
+          <div className="co-summary">
+            <span className="co-summary-text">
+              {kind === 'current' ? (
+                convertedScore != null ? (
+                  <>
+                    내 점수 <b className="tabular">{formatScore(convertedScore)}점</b> · {gender} · {result.effectiveGrade}
+                  </>
+                ) : (
+                  <>
+                    {gender} · {result.effectiveGrade} 기준 (학점·주소지 입력 시 비교)
+                  </>
+                )
+              ) : distanceKm != null ? (
+                <>
+                  내 거리 <b className="tabular">약 {distanceKm}km</b> · {gender} 신입생
+                </>
+              ) : (
+                <>{gender} 신입생 기준 (주소지 입력 시 거리 비교)</>
+              )}
             </span>
-            으로 표시했어요.
-          </>
-        )}
-      </p>
+            {hasScore && result.items.length > 0 && (
+              <span className="co-summary-count tabular">
+                합격권 <b>{passCount}</b> / {result.items.length}
+              </span>
+            )}
+          </div>
 
-      <div className="co-sections" key={`${kind}-${term.term}`}>
-        {term.sections.map((s, i) =>
-          s.type === 'grid' ? (
-            <GridSection key={i} s={s} college={college} gender={gender} compareScore={compareScore} />
-          ) : s.type === 'table' ? (
-            <TableSection key={i} s={s} gender={gender} compareScore={compareScore} />
+          {result.items.length > 0 ? (
+            <ul className="co-list" aria-label="호관별 커트라인 비교">
+              {result.items.map((item) => (
+                <DormCompareRow key={item.id} item={item} />
+              ))}
+            </ul>
           ) : (
-            <p key={i} className="co-text">
-              {s.text}
-            </p>
-          ),
-        )}
-      </div>
+            <div className="co-prompt">
+              <p>선택한 조건의 커트라인 기록이 없어요.</p>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* 원본 전체 표 (필요할 때만 펼쳐 보기) */}
+      <details className="co-raw">
+        <summary>
+          <span>원본 전체 표 보기</span>
+          <IconChevronRight width={16} height={16} aria-hidden="true" />
+        </summary>
+        <div className="co-sections" key={`${kind}-${term.term}`}>
+          {term.sections.map((s, i) =>
+            s.type === 'grid' ? (
+              <GridSection key={i} s={s} college={result.college} />
+            ) : s.type === 'table' ? (
+              <TableSection key={i} s={s} />
+            ) : (
+              <p key={i} className="co-text">
+                {s.text}
+              </p>
+            ),
+          )}
+        </div>
+      </details>
 
       <div className="co-foot">
-        <p>
-          <span className="co-pass">전원합격</span> 지원자 모두 합격 · <span className="co-unassigned">미배정</span> 지원자 수에 비례해
-          배정하다 자리가 나지 않음 · <span className="co-none">–</span> 지원자 없음 · <sup className="co-tie">*</sup> 동점자 처리
-        </p>
+        <p>학년은 선발 당시 학적 기준 · <sup className="co-tie">*</sup> 동점자 처리</p>
         <a href={CUTOFF_SOURCE} target="_blank" rel="noreferrer">
           출처: 전북대학교 생활관 FAQ
           <IconExternal width={13} height={13} />

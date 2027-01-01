@@ -167,7 +167,12 @@ export default function PredictPage() {
 
         <section className="home-block" aria-labelledby="block-cutoffs">
           <BlockHead id="block-cutoffs" title="커트라인" />
-          <CutoffBoard collegeCode={form.collegeCode} gender={form.gender} convertedScore={breakdown?.convertedScore ?? null} />
+          <CutoffBoard
+            collegeCode={form.collegeCode}
+            gender={form.gender}
+            convertedScore={breakdown?.convertedScore ?? null}
+            distanceKm={sigungu?.km ?? null}
+          />
         </section>
       </div>
     </>

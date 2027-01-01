@@ -1,18 +1,19 @@
-/* 연도별 커트라인: 표는 담백하게 (학년마다 세로 구분선, 내 단과대학 줄 강조) */
+/* 커트라인: 입력 조건 기반 호관별 비교 카드 + 접이식 원본 전체 표 */
 .co-board {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 
 .co-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-/* 구분: 재학생 | 신입생 세그먼트 토글 (내 정보 테마 선택과 같은 스타일) */
+/* 구분: 재학생 | 신입생 세그먼트 토글 */
 .co-seg {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -24,7 +25,7 @@
 }
 
 .co-seg button {
-  min-width: 68px;
+  min-width: 66px;
   height: 34px;
   padding: 0 12px;
   border: 0;
@@ -44,32 +45,238 @@
   color: var(--c-text);
 }
 
-.co-term-select {
+.co-selects {
+  display: flex;
+  gap: 8px;
+}
+
+.co-term-select,
+.co-grade-select {
   width: auto;
-  min-width: 156px;
   height: 40px;
-  padding: 0 34px 0 12px;
+  padding: 0 32px 0 12px;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
 }
 
-@media (max-width: 480px) {
+.co-term-select {
+  min-width: 140px;
+}
+
+.co-grade-select {
+  min-width: 88px;
+}
+
+@media (max-width: 560px) {
+  .co-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .co-seg {
+    width: 100%;
+  }
+
+  .co-selects {
+    width: 100%;
+  }
+
   .co-term-select {
+    flex: 1.4;
+    min-width: 0;
+  }
+
+  .co-grade-select {
     flex: 1;
     min-width: 0;
   }
 }
 
-.co-lead {
+/* 조건 요약 한 줄 */
+.co-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: var(--c-text-3);
+}
+
+.co-summary b {
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.co-summary-count b {
+  color: var(--c-success);
+}
+
+.co-prompt {
+  padding: 20px 18px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
   font-size: 14px;
-  line-height: 1.6;
   color: var(--c-text-2);
 }
 
-.co-lead b {
-  font-weight: 600;
+.co-prompt b {
+  font-weight: 700;
   color: var(--c-text);
+}
+
+/* ── 호관별 비교 리스트 ── */
+.co-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-bg);
+  list-style: none;
+  overflow: hidden;
+}
+
+.co-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.co-card:last-child {
+  border-bottom: 0;
+}
+
+.co-card.is-empty,
+.co-card.is-unavailable {
+  opacity: 0.55;
+}
+
+.co-card-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.co-card-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.co-card-meta {
+  font-size: 12px;
+  color: var(--c-text-3);
+  overflow-wrap: anywhere;
+}
+
+.co-card-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.co-card-cutoff {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.co-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.co-badge.is-safe,
+.co-badge.is-pass,
+.co-badge.is-allPass {
+  background: var(--c-success-soft);
+  color: var(--c-success);
+}
+
+.co-badge.is-close {
+  background: var(--c-warning-soft);
+  color: var(--c-warning);
+}
+
+.co-badge.is-short,
+.co-badge.is-unavailable {
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+}
+
+@media (max-width: 480px) {
+  .co-card {
+    padding: 13px 14px;
+  }
+
+  .co-card-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .co-card-cutoff {
+    font-size: 14px;
+  }
+
+  .co-badge {
+    min-width: 0;
+    padding: 3px 8px;
+  }
+}
+
+/* ── 원본 전체 표 (접이식) ── */
+.co-raw {
+  border-top: 1px solid var(--c-border);
+  padding-top: 10px;
+  min-width: 0;
+}
+
+.co-raw > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-3);
+  list-style: none;
+  cursor: pointer;
+}
+
+.co-raw > summary::-webkit-details-marker {
+  display: none;
+}
+
+.co-raw > summary:hover {
+  color: var(--c-text);
+}
+
+.co-raw > summary svg {
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+}
+
+.co-raw[open] > summary {
+  margin-bottom: 16px;
+}
+
+.co-raw[open] > summary svg {
+  transform: rotate(-90deg);
 }
 
 .co-sections {
@@ -89,7 +296,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
 }
 
@@ -103,7 +310,7 @@
 }
 
 .co-extra {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--c-text-2);
 }
 
@@ -111,11 +318,10 @@
   padding: 12px 14px;
   border-radius: var(--radius);
   background: var(--c-surface);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
 }
 
-/* 표: 좁은 화면에서는 가로로 밀고, 첫 칸은 고정 */
 .co-scroll {
   overflow-x: auto;
   border: 1px solid var(--c-border);
@@ -155,7 +361,6 @@
   color: var(--c-text-2);
 }
 
-/* 학년 묶음마다 왼쪽 구분선 (남 칸 앞) */
 .co-table th.co-m,
 .co-table td.co-m {
   border-left: 1px solid var(--c-border);
@@ -165,7 +370,6 @@
   border-left: 1px solid var(--c-border);
 }
 
-/* 지역 · 호관 이름처럼 긴 글자는 줄을 바꿔 휴대폰 폭 안에 들어오게 */
 .co-table.is-simple th,
 .co-table.is-simple td {
   white-space: normal;
@@ -195,7 +399,6 @@
   background: var(--c-surface);
 }
 
-/* 내 단과대학 줄 */
 .co-table tr.is-mine th,
 .co-table tr.is-mine td {
   background: var(--c-primary-soft);
@@ -204,19 +407,6 @@
 .co-table tr.is-mine th {
   font-weight: 700;
   color: var(--c-primary-text);
-}
-
-/* 내 환산점수 이상 (합격권) 칸 */
-.co-table td.is-hit,
-.co-table tr.is-mine td.is-hit {
-  background: var(--c-success-soft);
-  font-weight: 700;
-  color: var(--c-success);
-}
-
-.co-hit-legend {
-  color: var(--c-success);
-  font-weight: 600;
 }
 
 .co-pass {
@@ -257,12 +447,12 @@
 }
 
 .co-foot {
-  display: grid;
-  gap: 6px;
-  padding-top: 14px;
-  border-top: 1px solid var(--c-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
   font-size: 12px;
-  line-height: 1.6;
   color: var(--c-text-3);
 }
 
@@ -270,6 +460,5 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  width: fit-content;
   color: var(--c-text-2);
 }

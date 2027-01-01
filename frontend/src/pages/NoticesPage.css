@@ -161,56 +161,6 @@
   color: var(--c-text);
 }
 
-/* 빠른 필터 칩 (고정 제외 + 추천 검색어) */
-.notice-chips {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.notice-chips::-webkit-scrollbar {
-  display: none;
-}
-
-.notice-chip {
-  flex: none;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--c-border);
-  border-radius: 999px;
-  background: var(--c-bg);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--c-text-2);
-  cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-}
-
-.notice-chip:hover {
-  border-color: var(--c-border-strong);
-  color: var(--c-text);
-}
-
-.notice-chip.is-active {
-  border-color: var(--c-text);
-  background: var(--c-text);
-  font-weight: 600;
-  color: var(--c-bg);
-}
-
-.notice-chip-sep {
-  flex: none;
-  width: 1px;
-  height: 16px;
-  margin: 0 2px;
-  background: var(--c-border);
-}
-
 .notices-summary {
   display: flex;
   align-items: center;

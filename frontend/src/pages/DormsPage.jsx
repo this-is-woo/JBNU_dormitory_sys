@@ -135,14 +135,6 @@ function DormCard({ d }) {
   );
 }
 
-const JUMP_LINKS = [
-  { href: "#dorms", label: "호관 소개" },
-  { href: "#fees", label: "생활관비" },
-  { href: "#winter", label: "동계방학" },
-  { href: "#meals", label: "식당 시간" },
-  { href: "#contacts", label: "공통 연락처" },
-];
-
 const GENDER_FILTERS = [
   { value: "all", label: "전체" },
   { value: "남", label: "남학생" },
@@ -193,15 +185,7 @@ export default function DormsPage() {
       <title>JBNU Dormi | 전북대 생활관 안내</title>
       {/* 맨 위: 앱으로 설치하기 안내 (설치할 수 있을 때만 · 이미 앱으로 열었으면 숨김) */}
       <InstallBanner />
-      <PageHeader title="생활관">
-        <nav className="dorm-jump" aria-label="생활관 바로가기">
-          {JUMP_LINKS.map((item) => (
-            <a key={item.href} href={item.href} className="dorm-jump-chip">
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </PageHeader>
+      <PageHeader title="생활관" />
 
       <div className="container dorms-content">
         {/* 생활관 카드 (페이지 제목 "생활관" 바로 아래, 성별 필터 포함) */}
