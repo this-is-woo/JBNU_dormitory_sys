@@ -1,4 +1,4 @@
-// 단과대학 목록. code 는 backend/app/colleges.py, Supabase colleges 테이블과 같아야 합니다.
+// 단과대학 목록. code 는 Supabase colleges 테이블과 같아야 합니다.
 // 출처: 전북대학교 홈페이지 > 대학 (2026)
 // specialCampus: 특성화캠퍼스(익산) 생활관만 지원 가능
 
@@ -10,6 +10,7 @@ export const COLLEGE_GROUPS = [
       { code: 'business', name: '경상대학' },
       { code: 'engineering', name: '공과대학' },
       { code: 'agriculture', name: '농업생명과학대학' },
+      { code: 'headquarters', name: '대학본부' },
       { code: 'education', name: '사범대학' },
       { code: 'social_science', name: '사회과학대학' },
       { code: 'human_ecology', name: '생활과학대학' },
