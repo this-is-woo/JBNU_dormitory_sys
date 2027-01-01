@@ -206,6 +206,19 @@
   color: var(--c-primary-text);
 }
 
+/* 내 환산점수 이상 (합격권) 칸 */
+.co-table td.is-hit,
+.co-table tr.is-mine td.is-hit {
+  background: var(--c-success-soft);
+  font-weight: 700;
+  color: var(--c-success);
+}
+
+.co-hit-legend {
+  color: var(--c-success);
+  font-weight: 600;
+}
+
 .co-pass {
   font-size: 12px;
   font-weight: 600;

@@ -7,7 +7,7 @@ import './TabBar.css'
 const TABS = [
   { to: '/', label: '홈', Icon: IconHome, end: true },
   { to: '/notices', label: '공지사항', Icon: IconClipboard },
-  { to: '/predict', label: '환산점수 계산', Icon: IconCalculator },
+  { to: '/predict', label: '점수 계산', Icon: IconCalculator },
   { to: '/me', label: '내 정보', Icon: IconUser },
 ]
 

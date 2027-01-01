@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { IconExternal, IconInfo } from "../components/common/Icons.jsx";
+import { IconChevronRight, IconExternal, IconInfo } from "../components/common/Icons.jsx";
 import InstallBanner from "../components/common/InstallBanner.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
 import DormGallery from "../components/dorms/DormGallery.jsx";
@@ -123,14 +123,31 @@ function DormCard({ d }) {
         </div>
       </dl>
       {contacts && (
-        <section className="dorm-contact-box" aria-label={`${d.name} 연락처`}>
-          <h4>연락처</h4>
+        <details className="dorm-contact-box">
+          <summary>
+            <span>연락처</span>
+            <IconChevronRight width={16} height={16} aria-hidden="true" />
+          </summary>
           <ContactList items={contacts} />
-        </section>
+        </details>
       )}
     </article>
   );
 }
+
+const JUMP_LINKS = [
+  { href: "#dorms", label: "호관 소개" },
+  { href: "#fees", label: "생활관비" },
+  { href: "#winter", label: "동계방학" },
+  { href: "#meals", label: "식당 시간" },
+  { href: "#contacts", label: "공통 연락처" },
+];
+
+const GENDER_FILTERS = [
+  { value: "all", label: "전체" },
+  { value: "남", label: "남학생" },
+  { value: "여", label: "여학생" },
+];
 
 /** 제목 없이 쓸 때는 label 로 화면 읽기 프로그램에만 이름을 알린다 */
 function Section({ id, title, label, desc, children }) {
@@ -154,6 +171,7 @@ function Section({ id, title, label, desc, children }) {
 
 export default function DormsPage() {
   const [dorms, setDorms] = useState({ items: DORMITORIES, source: "static" });
+  const [genderFilter, setGenderFilter] = useState("all");
 
   useEffect(() => {
     let active = true;
@@ -163,19 +181,51 @@ export default function DormsPage() {
     };
   }, []);
 
+  const allDorms = [...dorms.items, ...SPECIAL_CAMPUS_DORMITORIES];
+  const visibleDorms =
+    genderFilter === "all"
+      ? allDorms
+      : allDorms.filter((d) => d.genders?.includes(genderFilter));
+
   return (
     <>
       {/* 홈 (/) */}
       <title>JBNU Dormi | 전북대 생활관 안내</title>
       {/* 맨 위: 앱으로 설치하기 안내 (설치할 수 있을 때만 · 이미 앱으로 열었으면 숨김) */}
       <InstallBanner />
-      <PageHeader title="생활관" />
+      <PageHeader title="생활관">
+        <nav className="dorm-jump" aria-label="생활관 바로가기">
+          {JUMP_LINKS.map((item) => (
+            <a key={item.href} href={item.href} className="dorm-jump-chip">
+              {item.label}
+            </a>
+          ))}
+        </nav>
+      </PageHeader>
 
       <div className="container dorms-content">
-        {/* 생활관 카드 (페이지 제목 "생활관" 바로 아래, 섹션 제목 없이) */}
+        {/* 생활관 카드 (페이지 제목 "생활관" 바로 아래, 성별 필터 포함) */}
         <Section id="dorms" label="생활관 소개">
+          <div className="dorm-filter-bar">
+            <div className="dorm-seg" role="radiogroup" aria-label="성별 필터">
+              {GENDER_FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={genderFilter === f.value}
+                  className={genderFilter === f.value ? "is-selected" : ""}
+                  onClick={() => setGenderFilter(f.value)}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <span className="dorm-count tabular">{visibleDorms.length}개 호관</span>
+          </div>
+
           <div className="dorm-grid">
-            {[...dorms.items, ...SPECIAL_CAMPUS_DORMITORIES].map((d) => (
+            {visibleDorms.map((d) => (
               <DormCard key={d.code} d={d} />
             ))}
           </div>

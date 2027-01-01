@@ -10,8 +10,11 @@ const PAGE_SIZE = 10
 const SEARCH_DELAY_MS = 150 // 입력을 멈추고 이만큼 지나면 전체 공지에서 찾는다
 const SNAPSHOT_KEY = 'jbnu-dorm:notices-first' // 지난번 첫 10개: 다시 열면 바로 보여 주고 뒤에서 새로 받는다
 const SOURCE_URL = `${OFFICIAL_DORM_URL}/home/main/inner.php?sMenu=D1000`
+const QUICK_TERMS = ['모집', '합격', '충원', '입사', '퇴사', '방학']
+const RECENT_DAYS = 3
+const REGULAR_KEY = ':regular'
 
-// 이번 방문 동안 불러온 목록 (다른 탭에 다녀와도 처음부터 다시 받지 않게). 키: 검색어 ('' = 전체)
+// 이번 방문 동안 불러온 목록 (다른 탭에 다녀와도 처음부터 다시 받지 않게). 키: 검색어 | ''(전체) | ':regular'(고정 제외)
 const feedCache = new Map()
 const emptyFeed = () => ({ status: 'loading', items: [], hasMore: true, nextOffset: 0, total: null, loadingMore: false, moreError: false })
 
@@ -62,6 +65,14 @@ function shortDate(date) {
   return y === String(new Date().getFullYear()) ? `${m}.${d}` : `${y.slice(2)}.${m}.${d}`
 }
 
+/** 오늘 기준 최근 3일 이내 등록된 공지인지 (한국 시간) */
+function isRecent(date) {
+  if (!date) return false
+  const todayKst = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
+  const diffDays = (Date.parse(`${todayKst}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000
+  return diffDays >= 0 && diffDays <= RECENT_DAYS
+}
+
 /** 제목에서 검색어와 같은 부분을 색으로 (대소문자 무시) */
 function Highlight({ text, terms }) {
   if (!terms.length) return text
@@ -79,12 +90,18 @@ function Highlight({ text, terms }) {
 }
 
 function NoticeItem({ notice, terms }) {
+  const fresh = isRecent(notice.date)
   return (
     <li>
       <a className={`notice-item${notice.pinned ? ' is-pinned' : ''}`} href={notice.url} target="_blank" rel="noreferrer">
         <span className="notice-title">
           {notice.pinned && <span className="notice-badge">공지</span>}
           <Highlight text={notice.title} terms={terms} />
+          {fresh && (
+            <span className="notice-new" aria-label="새 공지">
+              N
+            </span>
+          )}
         </span>
         <span className="notice-meta tabular">
           <time dateTime={notice.date}>{shortDate(notice.date)}</time>
@@ -97,38 +114,39 @@ function NoticeItem({ notice, terms }) {
 
 /**
  * 공지사항 (/notices): 생활관 홈페이지 공지를 10개씩, 목록 끝에 가까워지면 다음 10개를 이어 붙인다.
- * 검색: 글자를 치는 즉시 지금 보이는 목록을 거르고, 입력을 멈추면 모든 공지(약 1,300개)의 제목에서 찾아 채운다.
- * 목록 · 검색은 Supabase 표에서 바로 읽는다 (lib/notices.js). 지난번 첫 10개는 기기에 남겨 두어 다시 열면 바로 보인다.
- * 검색어와 같은 부분은 색으로 표시한다. 누르면 생활관 홈페이지 원문이 새 탭으로 열린다.
+ * 검색: 글자를 치는 즉시 지금 보이는 목록을 거르고, 입력을 멈추면 모든 공지의 제목에서 찾아 채운다.
  */
 export default function NoticesPage() {
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [debounced, setDebounced] = useState(() => normQuery(params.get('q') ?? ''))
+  const [hidePinned, setHidePinned] = useState(false)
   const [feeds, setFeeds] = useState(() => Object.fromEntries(feedCache))
   const inflight = useRef(new Set())
   const sentinelRef = useRef(null)
 
   const typed = normQuery(query)
   const terms = useMemo(() => termsOf(typed), [typed])
+  const browseKey = hidePinned ? REGULAR_KEY : ''
 
-  const load = useCallback(async (q, offset) => {
-    const key = `${q}|${offset}`
-    if (inflight.current.has(key)) return
-    inflight.current.add(key)
+  const load = useCallback(async (cacheKey, offset) => {
+    const isRegularOnly = cacheKey === REGULAR_KEY
+    const q = isRegularOnly ? '' : cacheKey
+    const reqKey = `${cacheKey}|${offset}`
+    if (inflight.current.has(reqKey)) return
+    inflight.current.add(reqKey)
     const update = (fn) =>
       setFeeds((all) => {
-        const next = fn(all[q] ?? emptyFeed())
-        feedCache.set(q, next)
-        return { ...all, [q]: next }
+        const next = fn(all[cacheKey] ?? emptyFeed())
+        feedCache.set(cacheKey, next)
+        return { ...all, [cacheKey]: next }
       })
     if (offset > 0) update((f) => ({ ...f, loadingMore: true, moreError: false }))
     try {
-      const early = !q && !offset ? takePrefetched() : null
-      const data = (early && (await early)) || (await loadNotices(offset, PAGE_SIZE, q))
-      if (!q && !offset) saveSnapshot(data.items)
+      const early = !cacheKey && !offset ? takePrefetched() : null
+      const data = (early && (await early)) || (await loadNotices(offset, PAGE_SIZE, q, { hidePinned: isRegularOnly }))
+      if (!cacheKey && !offset) saveSnapshot(data.items)
       update((f) => {
-        // 같은 글이 두 번 들어오지 않게 (원본에 새 글이 올라와 순서가 밀린 경우)
         const seen = new Set(offset ? f.items.map((n) => n.id) : [])
         const items = [...(offset ? f.items : []), ...data.items.filter((n) => !seen.has(n.id))]
         return { status: 'ready', items, hasMore: data.hasMore, nextOffset: data.nextOffset, total: data.total ?? null, loadingMore: false, moreError: false }
@@ -136,15 +154,15 @@ export default function NoticesPage() {
     } catch (err) {
       update((f) =>
         offset || f.stale
-          ? { ...f, stale: false, loadingMore: false, moreError: true } // 지난번 목록은 그대로 두고 [다시 시도]
+          ? { ...f, stale: false, loadingMore: false, moreError: true }
           : { ...f, status: 'error', message: err.message },
       )
     } finally {
-      inflight.current.delete(key)
+      inflight.current.delete(reqKey)
     }
   }, [])
 
-  // 입력을 멈추면 (잠깐 뒤) 서버 검색 + 주소에 검색어 남기기 (새로고침 · 공유해도 그대로)
+  // 입력을 멈추면 (잠깐 뒤) 서버 검색 + 주소에 검색어 남기기
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebounced(typed)
@@ -153,17 +171,15 @@ export default function NoticesPage() {
     return () => clearTimeout(timer)
   }, [typed, setParams])
 
-  // 처음 · 검색어가 바뀌면 첫 10개 (받아 둔 결과가 있으면 그대로)
+  // 처음 · 모드/검색어가 바뀌면 첫 10개
   useEffect(() => {
-    if (!feedCache.has('') || feedCache.get('').stale) load('', 0)
+    if (!feedCache.has(browseKey) || feedCache.get(browseKey).stale) load(browseKey, 0)
     if (debounced && !feedCache.has(debounced)) load(debounced, 0)
-  }, [debounced, load])
+  }, [browseKey, debounced, load])
 
-  const browse = feeds[''] ?? emptyFeed()
+  const browse = feeds[browseKey] ?? emptyFeed()
   const searched = typed ? feeds[typed] : null
-  // 입력 중이라 아직 서버 결과가 없으면: 지금까지 받아 둔 공지 중에서 바로 거른다
   const waiting = Boolean(typed) && (!searched || searched.status === 'loading')
-  // 서버 검색이 실패하면(서버가 잠깐 안 될 때) 받아 둔 공지 안에서만 찾은 결과를 보여 준다 (맞지 않는 글은 보이지 않게)
   const offline = Boolean(typed) && searched?.status === 'error'
   const local = useMemo(() => {
     if (!waiting && !offline) return []
@@ -173,7 +189,7 @@ export default function NoticesPage() {
   }, [waiting, offline, feeds, terms])
 
   const feed = typed ? (waiting || offline ? { ...emptyFeed(), status: 'ready', items: local, hasMore: false } : searched) : browse
-  const activeKey = typed && !waiting && !offline ? typed : ''
+  const activeKey = typed && !waiting && !offline ? typed : browseKey
 
   // 무한 스크롤: 목록 끝 표시가 화면에 가까워지면 다음 10개
   const canLoadMore = !waiting && feed.status === 'ready' && !feed.stale && feed.hasMore && !feed.loadingMore && !feed.moreError
@@ -184,6 +200,15 @@ export default function NoticesPage() {
     observer.observe(el)
     return () => observer.disconnect()
   }, [canLoadMore, activeKey, feed.nextOffset, load])
+
+  function toggleQuickTerm(word) {
+    setQuery((prev) => (normQuery(prev) === word ? '' : word))
+  }
+
+  function toggleHidePinned() {
+    if (typed) setQuery('')
+    setHidePinned((v) => !v)
+  }
 
   return (
     <>
@@ -208,6 +233,33 @@ export default function NoticesPage() {
               <IconClose width={16} height={16} />
             </button>
           )}
+        </div>
+
+        {/* 추천 키워드 칩 + 고정 공지 숨기기 토글 */}
+        <div className="notice-chips" role="group" aria-label="빠른 필터">
+          <button
+            type="button"
+            className={`notice-chip is-toggle${!typed && hidePinned ? ' is-active' : ''}`}
+            aria-pressed={!typed && hidePinned}
+            onClick={toggleHidePinned}
+          >
+            고정 제외
+          </button>
+          <span className="notice-chip-sep" aria-hidden="true" />
+          {QUICK_TERMS.map((word) => {
+            const active = typed === word
+            return (
+              <button
+                key={word}
+                type="button"
+                className={`notice-chip${active ? ' is-active' : ''}`}
+                aria-pressed={active}
+                onClick={() => toggleQuickTerm(word)}
+              >
+                {word}
+              </button>
+            )
+          })}
         </div>
 
         {typed && (waiting || offline || searched?.items.length > 0) && (

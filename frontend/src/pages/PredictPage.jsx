@@ -18,8 +18,37 @@ const INITIAL_FORM = {
   sidoCode: '',
   sigunguCode: '',
 }
+const SAVED_KEY = 'jbnu-dorm:score-profile'
 // 입력을 멈추고 이만큼 지나면 환산점수를 기록한다 (타이핑 중간값은 기록하지 않음)
 const RECORD_DELAY_MS = 1500
+
+function loadSavedForm() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVED_KEY))
+    if (!raw || typeof raw !== 'object') return INITIAL_FORM
+    return {
+      ...INITIAL_FORM,
+      collegeCode: typeof raw.collegeCode === 'string' ? raw.collegeCode : '',
+      gender: raw.gender === '남' || raw.gender === '여' ? raw.gender : '',
+      sidoCode: typeof raw.sidoCode === 'string' ? raw.sidoCode : '',
+      sigunguCode: typeof raw.sigunguCode === 'string' ? raw.sigunguCode : '',
+    }
+  } catch {
+    return INITIAL_FORM
+  }
+}
+
+function saveProfile({ collegeCode, gender, sidoCode, sigunguCode }) {
+  try {
+    if (!collegeCode && !gender && !sidoCode && !sigunguCode) {
+      localStorage.removeItem(SAVED_KEY)
+    } else {
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ collegeCode, gender, sidoCode, sigunguCode }))
+    }
+  } catch {
+    // 저장소를 못 쓰면 무시
+  }
+}
 
 function BlockHead({ id, title, desc }) {
   return (
@@ -32,10 +61,15 @@ function BlockHead({ id, title, desc }) {
 
 export default function PredictPage() {
   const { regions, error: regionsError } = useRegions()
-  const [form, setForm] = useState(INITIAL_FORM)
+  const [form, setForm] = useState(loadSavedForm)
   const [rulesOpen, setRulesOpen] = useState(false)
 
-  const updateForm = (patch) => setForm((prev) => ({ ...prev, ...patch }))
+  const updateForm = (patch) =>
+    setForm((prev) => {
+      const next = { ...prev, ...patch }
+      saveProfile(next)
+      return next
+    })
 
   const sigungu = useMemo(() => {
     const sido = regions?.sido.find((s) => s.code === form.sidoCode)
@@ -50,8 +84,6 @@ export default function PredictPage() {
     gpa !== null && sigungu ? calcScoreBreakdown({ gpa, merit, demerit, distanceScore: sigungu.distanceScore }) : null
 
   // 단과대학·성별·학점·주소지(시/군/구)가 모두 정해져 점수가 나오면 잠시 뒤 익명으로 기록.
-  // 성별은 점수에 쓰이지 않지만 통계를 성별로 나눠 보려고 함께 남긴다. 성별을 나중에 고르면
-  // 같은 계산이 성별 없이 한 번, 성별과 함께 한 번 두 번 남지 않도록 성별까지 정해진 뒤에 기록한다.
   const recordKey =
     college && form.gender && breakdown
       ? [college.code, form.gender, gpa, breakdown.distanceScore, breakdown.convertedScore].join('|')
@@ -75,6 +107,7 @@ export default function PredictPage() {
 
   function handleReset() {
     setForm(INITIAL_FORM)
+    saveProfile(INITIAL_FORM)
   }
 
   return (
@@ -134,7 +167,7 @@ export default function PredictPage() {
 
         <section className="home-block" aria-labelledby="block-cutoffs">
           <BlockHead id="block-cutoffs" title="커트라인" />
-          <CutoffBoard collegeCode={form.collegeCode} />
+          <CutoffBoard collegeCode={form.collegeCode} gender={form.gender} convertedScore={breakdown?.convertedScore ?? null} />
         </section>
       </div>
     </>

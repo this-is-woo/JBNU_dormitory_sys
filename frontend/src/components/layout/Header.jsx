@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { NavLink } from 'react-router'
 import { useAdmin } from '../../hooks/useAdmin.js'
 import { useSiteSettings } from '../../lib/siteSettings.js'
-import { IconMenu, IconShield } from '../common/Icons.jsx'
+import { IconMenu, IconShield, IconUser } from '../common/Icons.jsx'
 import Logo from '../common/Logo.jsx'
 import MobileDrawer from './MobileDrawer.jsx'
 import TabBar from './TabBar.jsx'
@@ -20,7 +20,7 @@ export default function Header() {
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const auth = useAdmin()
   const { supportEnabled } = useSiteSettings()
-  // 후원을 끄면(관리자 [설정]) 메뉴에서 뺀다
+  // 후원을 끄면(관리자 [운영]) 메뉴에서 뺀다
   const navItems = supportEnabled ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.to !== '/support')
 
   return (
@@ -41,12 +41,19 @@ export default function Header() {
           </ul>
         </nav>
 
-        {auth.isAdmin && (
-          <NavLink to="/admin" className="nav-admin" aria-label="관리자 페이지" title="관리자 페이지">
-            <IconShield width={18} height={18} />
-            <span>관리</span>
+        <div className="nav-actions">
+          {auth.isAdmin && (
+            <NavLink to="/admin" className="nav-action" aria-label="관리자 페이지" title="관리자 페이지">
+              <IconShield width={17} height={17} />
+              <span>관리</span>
+            </NavLink>
+          )}
+          <NavLink to="/me" className="nav-action" aria-label="내 정보" title="내 정보">
+            <IconUser width={17} height={17} />
+            <span>내 정보</span>
+            {auth.status === 'signedIn' && <span className="nav-action-dot" aria-hidden="true" />}
           </NavLink>
-        )}
+        </div>
 
         {/* 모바일: 오른쪽에서 밀려 나오는 메뉴 (프로필 · 페이지 이동 · 로그아웃) */}
         <button

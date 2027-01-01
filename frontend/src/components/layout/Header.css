@@ -22,7 +22,7 @@
   height: 100%;
   display: flex;
   align-items: center;
-  gap: 48px;
+  gap: 24px;
 }
 
 .site-nav {
@@ -31,7 +31,7 @@
 
 .site-nav ul {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -44,6 +44,7 @@
   border-radius: var(--radius);
   font-size: 15px;
   font-weight: 500;
+  white-space: nowrap;
   color: var(--c-text-3);
   transition: color 0.15s;
 }
@@ -57,18 +58,51 @@
   font-weight: 700;
 }
 
-.site-nav a {
-  white-space: nowrap;
+/* PC 오른쪽 보조 버튼 (관리 · 내 정보) */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 
-/* 서랍으로 바뀌기 전 좁은 화면: 메뉴 4개가 한 줄에 들어가도록 간격을 줄인다 */
-@media (max-width: 960px) {
-  .header-inner {
-    gap: 24px;
-  }
+.nav-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--c-text-3);
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
 
-  .nav-admin {
-    margin-left: -14px;
+.nav-action:hover,
+.nav-action.active {
+  border-color: var(--c-text-3);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.nav-action-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-success);
+}
+
+/* 좁은 PC 화면에서는 보조 버튼을 아이콘만 표시 */
+@media (max-width: 1080px) {
+  .header-inner {
+    gap: 16px;
   }
 
   .site-nav ul {
@@ -78,10 +112,21 @@
   .site-nav a {
     padding: 8px 10px;
   }
+
+  .nav-action {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .nav-action span:not(.nav-action-dot) {
+    display: none;
+  }
 }
 
 .nav-toggle {
   display: none;
+  position: relative;
   margin-left: auto;
   align-items: center;
   justify-content: center;
@@ -90,12 +135,8 @@
   border: 0;
   border-radius: var(--radius);
   background: var(--c-bg);
-  cursor: pointer;
-}
-
-.nav-toggle {
-  position: relative;
   color: var(--c-text);
+  cursor: pointer;
 }
 
 /* 로그인 상태 표시 */
@@ -111,51 +152,14 @@
   box-sizing: content-box;
 }
 
-/* 관리자에게만 보이는 [관리] (메뉴 오른쪽) */
-.nav-admin {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  margin-left: -32px; /* 헤더 칸 사이 48px 중 메뉴와는 16px 만 */
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--c-text-3);
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.nav-admin:hover,
-.nav-admin.active {
-  border-color: var(--c-text-3);
-  background: var(--c-surface);
-  color: var(--c-text);
-}
-
-/* 좁은 화면에서는 아이콘만 */
-@media (max-width: 1100px) {
-  .nav-admin {
-    width: 34px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .nav-admin span {
-    display: none;
-  }
-}
-
-/* 모바일: 헤더 메뉴 대신 서랍(MobileDrawer) */
+/* 모바일: 헤더 메뉴 대신 서랍(MobileDrawer) + 하단 탭바(TabBar) */
 @media (max-width: 760px) {
   .nav-toggle {
     display: inline-flex;
   }
 
   .site-nav,
-  .nav-admin {
+  .nav-actions {
     display: none;
   }
 }

@@ -2,6 +2,80 @@
   display: grid;
 }
 
+/* 상단 빠른 이동 바 */
+.dorm-jump {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dorm-jump::-webkit-scrollbar {
+  display: none;
+}
+
+.dorm-jump-chip {
+  flex: none;
+  padding: 6px 13px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-2);
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+
+.dorm-jump-chip:hover {
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+}
+
+/* 성별 필터 바 */
+.dorm-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dorm-seg {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--c-surface-2);
+}
+
+.dorm-seg button {
+  min-width: 62px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-text-3);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.dorm-seg button.is-selected {
+  background: var(--c-bg);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  color: var(--c-text);
+}
+
+.dorm-count {
+  font-size: 13px;
+  color: var(--c-text-3);
+}
+
 /* 섹션 */
 .dorm-section {
   display: grid;
@@ -418,21 +492,41 @@
   margin: 0;
 }
 
-/* 연락처: 카드 안 작은 표 (이름 · 번호), 번호는 누르면 전화 */
+/* 연락처: 카드 안 접이식 목록 (눌러서 펼치기, 번호는 누르면 전화) */
 .dorm-contact-box {
-  display: grid;
-  gap: 6px;
   margin-top: 16px;
-  padding: 12px 14px;
   border-radius: var(--radius);
   background: var(--c-surface);
 }
 
-.dorm-contact-box h4 {
-  margin: 0;
+.dorm-contact-box > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-text-2);
+  list-style: none;
+  cursor: pointer;
+}
+
+.dorm-contact-box > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dorm-contact-box > summary svg {
+  color: var(--c-text-3);
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+}
+
+.dorm-contact-box[open] > summary svg {
+  transform: rotate(-90deg);
+}
+
+.dorm-contact-box .dorm-contacts {
+  padding: 0 14px 10px;
 }
 
 .dorm-contacts {

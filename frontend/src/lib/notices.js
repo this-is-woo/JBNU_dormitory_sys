@@ -14,12 +14,13 @@ const toNotice = (r) => ({ id: r.id, title: r.title, date: r.posted_on, pinned: 
 // LIKE 패턴 안의 특수 문자는 글자 그대로 찾게 (* 는 PostgREST 에서 % 와 같아서 뺀다)
 const likeTerm = (t) => t.replace(/\*/g, '').replace(/[\\%_]/g, '\\$&')
 
-async function fromTable(offset, limit, terms) {
+async function fromTable(offset, limit, terms, hidePinned) {
   const { supabase } = await import('./supabase.js')
   let q = supabase.from('notices').select('id,title,posted_on,pinned', { count: 'exact' })
   for (const t of terms) q = q.ilike('title', `%${t}%`)
-  // 목록: 고정 공지 먼저 · 검색: 최신 글부터 (서버 검색과 같은 순서)
-  if (!terms.length) q = q.order('pinned', { ascending: false })
+  if (!terms.length && hidePinned) q = q.eq('pinned', false)
+  // 목록: 고정 공지 먼저 · 검색/일반글만: 최신 글부터
+  if (!terms.length && !hidePinned) q = q.order('pinned', { ascending: false })
   const { data, count, error } = await q.order('id', { ascending: false }).range(offset, offset + limit - 1)
   if (error) throw error
   const items = data.map(toNotice)
@@ -37,22 +38,26 @@ async function tableHasRows() {
  * 공지 offset 부터 limit 개 (query 가 있으면 제목 검색: 띄어 쓴 낱말이 모두 들어간 글)
  * @returns {Promise<{ items, total, hasMore, nextOffset }>}
  */
-export async function loadNotices(offset = 0, limit = 10, query = '') {
+export async function loadNotices(offset = 0, limit = 10, query = '', { hidePinned = false } = {}) {
   const q = query.trim().split(/\s+/).filter(Boolean).join(' ')
   if (isSupabaseConfigured && table !== 'empty') {
     try {
       const terms = q ? q.split(' ').map(likeTerm).filter(Boolean) : []
-      const res = await fromTable(offset, limit, terms)
+      const res = await fromTable(offset, limit, terms, hidePinned)
       if (res.items.length || offset > 0) {
         table = 'ready'
         return res
       }
-      // 하나도 없으면: 검색 결과가 없는 건지, 표가 아직 비어 있는 건지
-      if (table === 'unknown') table = terms.length && (await tableHasRows()) ? 'ready' : 'empty'
+      // 하나도 없으면: 조건에 맞는 글이 없는 건지, 표가 아직 비어 있는 건지
+      if (table === 'unknown') table = (terms.length || hidePinned) && (await tableHasRows()) ? 'ready' : 'empty'
       if (table === 'ready') return res
     } catch {
       // 표가 아직 없거나(마이그레이션 전) 잠깐 연결이 안 됨 → 서버에 묻는다
     }
   }
-  return fetchFromServer(offset, limit, q)
+  const res = await fetchFromServer(offset, limit, q)
+  if (!q && hidePinned) {
+    return { ...res, items: res.items.filter((n) => !n.pinned) }
+  }
+  return res
 }

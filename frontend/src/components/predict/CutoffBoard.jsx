@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { findCollege } from '../../data/colleges.js'
 import { CURRENT_STUDENT_CUTOFFS, CUTOFF_SOURCE, FRESHMAN_CUTOFFS } from '../../data/cutoffs.js'
+import { formatScore } from '../../lib/score.js'
 import { IconExternal } from '../common/Icons.jsx'
 import './CutoffBoard.css'
 
@@ -17,6 +18,14 @@ function sameCollege(rowLabel, college) {
   const a = core(rowLabel)
   const b = core(college.name)
   return a.length >= 2 && b.length >= 2 && (a.startsWith(b) || b.startsWith(a))
+}
+
+/** 내 환산점수로 합격권인지 (재학생 표의 숫자 칸 또는 '전원합격') */
+function isPassable(v, score) {
+  if (score == null || !v) return false
+  if (v === '전원합격') return true
+  const m = String(v).match(/^(\d+(?:\.\d+)?)\*?$/)
+  return m ? score >= Number(m[1]) : false
 }
 
 /** 칸 하나: 숫자는 고정폭, 전원합격 · 미배정 · 지원자 없음은 글자 모양으로 구분 */
@@ -51,7 +60,7 @@ function Notes({ notes }) {
 }
 
 /** 학년(남 · 여) 표: 첫 칸(대학 · 호관)은 가로로 밀어도 고정 */
-function GridSection({ s, college }) {
+function GridSection({ s, college, gender, compareScore }) {
   const width = s.sub.length
   return (
     <section className="co-section">
@@ -95,11 +104,17 @@ function GridSection({ s, college }) {
                 <th scope="row" className="co-stick">
                   {label}
                 </th>
-                {values.map((v, i) => (
-                  <td key={i} className={width > 1 ? (s.sub[i % width] === '남' ? 'co-m' : 'co-f') : undefined}>
-                    <Value v={v} />
-                  </td>
-                ))}
+                {values.map((v, i) => {
+                  const colGender = s.sub[i % width]
+                  const genderOk = !gender || colGender === gender
+                  const hit = genderOk && isPassable(v, compareScore)
+                  const cls = [width > 1 ? (colGender === '남' ? 'co-m' : 'co-f') : '', hit ? 'is-hit' : ''].filter(Boolean).join(' ')
+                  return (
+                    <td key={i} className={cls || undefined}>
+                      <Value v={v} />
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
@@ -110,7 +125,7 @@ function GridSection({ s, college }) {
   )
 }
 
-function TableSection({ s }) {
+function TableSection({ s, gender, compareScore }) {
   return (
     <section className="co-section">
       <h4>{s.title}</h4>
@@ -131,11 +146,16 @@ function TableSection({ s }) {
                 <th scope="row" className="co-stick">
                   {label}
                 </th>
-                {values.map((v, i) => (
-                  <td key={i}>
-                    <Value v={v} />
-                  </td>
-                ))}
+                {values.map((v, i) => {
+                  const col = s.columns[i + 1]
+                  const genderOk = !gender || (col !== '남' && col !== '여') || col === gender
+                  const hit = genderOk && isPassable(v, compareScore)
+                  return (
+                    <td key={i} className={hit ? 'is-hit' : undefined}>
+                      <Value v={v} />
+                    </td>
+                  )
+                })}
               </tr>
             ))}
           </tbody>
@@ -147,15 +167,22 @@ function TableSection({ s }) {
 }
 
 /**
- * 연도별 커트라인: [재학생 | 신입생] → 학기 고르기 → 그 학기의 표들.
- * 재학생은 환산점수, 신입생은 원거리순이라 지역(거리). 환산점수 계산 표에서 고른 단과대학의 줄을 강조한다.
+ * 커트라인: [재학생 | 신입생] + 학기 드롭다운 → 그 학기의 표들.
+ * 재학생은 환산점수(내 점수 이상인 합격권 칸 강조), 신입생은 원거리순이라 지역(거리).
  */
-export default function CutoffBoard({ collegeCode = '' }) {
+export default function CutoffBoard({ collegeCode = '', gender = '', convertedScore = null }) {
   const [kind, setKind] = useState('current')
   const terms = DATA[kind]
   const [termByKind, setTermByKind] = useState({ current: terms[0].term, freshman: FRESHMAN_CUTOFFS[0].term })
   const term = terms.find((t) => t.term === termByKind[kind]) ?? terms[0]
   const college = findCollege(collegeCode)
+  const compareScore = kind === 'current' ? convertedScore : null
+
+  // 실제로 이 학기 표에 선택한 단과대학 줄이 있을 때만 강조 안내 문구를 보여 준다
+  const hasMatchedCollege =
+    Boolean(college) &&
+    kind === 'current' &&
+    term.sections.some((s) => s.type === 'grid' && s.rows.some(([label]) => sameCollege(label, college)))
 
   return (
     <div className="co-board">
@@ -192,15 +219,29 @@ export default function CutoffBoard({ collegeCode = '' }) {
         {kind === 'current'
           ? '환산점수가 표의 점수 이상이면 합격권이었어요. 학년은 선발 당시 학적 기준이에요.'
           : '신입생은 거리가 먼 순서로 뽑아요. 주소지가 표의 지역보다 멀면 합격권이었어요.'}
-        {college && kind === 'current' && <> 위에서 고른 <b>{college.name}</b> 줄을 강조했어요.</>}
+        {hasMatchedCollege && (
+          <>
+            {' '}
+            고른 <b>{college.name}</b> 줄을 강조했어요.
+          </>
+        )}
+        {compareScore != null && (
+          <>
+            {' '}
+            <span className="co-hit-legend">
+              내 점수(<b className="tabular">{formatScore(compareScore)}</b>점{gender ? ` · ${gender}` : ''}) 이상은 초록색
+            </span>
+            으로 표시했어요.
+          </>
+        )}
       </p>
 
       <div className="co-sections" key={`${kind}-${term.term}`}>
         {term.sections.map((s, i) =>
           s.type === 'grid' ? (
-            <GridSection key={i} s={s} college={college} />
+            <GridSection key={i} s={s} college={college} gender={gender} compareScore={compareScore} />
           ) : s.type === 'table' ? (
-            <TableSection key={i} s={s} />
+            <TableSection key={i} s={s} gender={gender} compareScore={compareScore} />
           ) : (
             <p key={i} className="co-text">
               {s.text}

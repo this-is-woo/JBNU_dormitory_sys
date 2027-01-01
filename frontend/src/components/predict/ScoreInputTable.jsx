@@ -137,9 +137,16 @@ export default function ScoreInputTable({ form, onChange, regions, college, sigu
               />
             </td>
             <td data-label="환산점수" className="is-result">
-              <output className="score-output tabular" htmlFor="gpa merit demerit" aria-live="polite">
-                {breakdown ? formatScore(breakdown.convertedScore) : '—'}
-              </output>
+              <div className="score-result-wrap">
+                <output className="score-output tabular" htmlFor="gpa merit demerit" aria-live="polite">
+                  {breakdown ? formatScore(breakdown.convertedScore) : '—'}
+                </output>
+                {breakdown && (
+                  <p className="score-sub tabular">
+                    성적 {formatScore(breakdown.gradeScore)} + 거리 {formatScore(breakdown.distanceScore)}
+                  </p>
+                )}
+              </div>
             </td>
           </tr>
         </tbody>

@@ -88,6 +88,18 @@
   color: var(--c-primary-text);
 }
 
+.score-result-wrap {
+  display: grid;
+  gap: 2px;
+}
+
+.score-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-text-3);
+  white-space: nowrap;
+}
+
 .score-table tbody tr:last-child td:last-child {
   border-bottom-right-radius: calc(var(--radius-lg) - 1px);
 }
@@ -230,5 +242,9 @@
   .score-table tbody .is-result::before {
     margin: 0;
     color: var(--c-text);
+  }
+
+  .score-result-wrap {
+    justify-items: end;
   }
 }
