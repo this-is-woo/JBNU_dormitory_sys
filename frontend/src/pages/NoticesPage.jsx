@@ -87,7 +87,7 @@ function NoticeItem({ notice, terms }) {
     <li>
       <a className={`notice-item${notice.pinned ? ' is-pinned' : ''}`} href={notice.url} target="_blank" rel="noreferrer">
         <span className="notice-title">
-          {notice.pinned && <span className="notice-badge">공지</span>}
+          {notice.pinned && <span className="notice-badge">고정</span>}
           <Highlight text={notice.title} terms={terms} />
           {fresh && (
             <span className="notice-new" aria-label="새 공지">

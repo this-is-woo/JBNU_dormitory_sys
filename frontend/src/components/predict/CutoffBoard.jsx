@@ -138,27 +138,21 @@ function TableSection({ s }) {
 }
 
 function DormCompareRow({ item }) {
-  const showBadge = item.badge && item.status !== 'neutral'
   return (
     <li className={`co-card is-${item.status}`}>
-      <div className="co-card-main">
-        <strong className="co-card-name">{item.dorm}</strong>
-        <span className="co-card-meta">
-          {item.cutoffSub ? `${item.cutoffSub} · ${item.meta}` : item.meta}
-        </span>
-      </div>
-      <div className="co-card-right">
+      <div className="co-card-top">
+        <div className="co-card-main">
+          <strong className="co-card-name">{item.dorm}</strong>
+          <span className="co-card-meta">
+            {item.cutoffSub ? `${item.cutoffSub} · ${item.meta}` : item.meta}
+          </span>
+        </div>
         <span className="co-card-cutoff tabular">
           {item.cutoffText}
           {item.tie && <sup className="co-tie">*</sup>}
         </span>
-        {showBadge && (
-          <span className={`co-badge is-${item.status} tabular`}>
-            {item.badge}
-            {item.diffText ? ` ${item.diffText}` : ''}
-          </span>
-        )}
       </div>
+      {item.message && <p className={`co-card-msg is-${item.status} tabular`}>{item.message}</p>}
     </li>
   )
 }

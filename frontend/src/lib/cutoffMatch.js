@@ -63,60 +63,86 @@ function getTableCell(section, row, gender) {
 
 function evaluateScore(parsed, score) {
   if (parsed.kind === 'allPass') {
-    return { cutoffText: '전원합격', status: 'allPass', badge: '전원합격', diffText: null, tie: false, cutoffNum: 0, rank: 1 }
+    return { cutoffText: '전원합격', status: 'allPass', message: '전원합격', tie: false, cutoffNum: 0, rank: 1 }
   }
   if (parsed.kind === 'unavailable') {
-    return { cutoffText: parsed.raw, status: 'unavailable', badge: parsed.raw, diffText: null, tie: false, cutoffNum: -1, rank: 5 }
+    return { cutoffText: parsed.raw, status: 'unavailable', message: null, tie: false, cutoffNum: -1, rank: 5 }
   }
   if (parsed.kind === 'none' || parsed.kind === 'empty') {
-    return { cutoffText: '기록 없음', status: 'empty', badge: null, diffText: null, tie: false, cutoffNum: -1, rank: 6 }
+    return { cutoffText: '기록 없음', status: 'empty', message: null, tie: false, cutoffNum: -1, rank: 6 }
   }
   if (parsed.kind === 'num') {
     const cutoffText = `${parsed.num.toFixed(2)}점`
     if (score == null) {
-      return { cutoffText, status: 'neutral', badge: null, diffText: null, tie: parsed.tie, cutoffNum: parsed.num, rank: 2 }
+      return { cutoffText, status: 'neutral', message: null, tie: parsed.tie, cutoffNum: parsed.num, rank: 2 }
     }
     const diff = round2(score - parsed.num)
-    if (diff >= 2) {
-      return { cutoffText, status: 'safe', badge: '여유', diffText: `+${diff.toFixed(2)}`, tie: parsed.tie, cutoffNum: parsed.num, rank: 0 }
+    const abs = Math.abs(diff).toFixed(2)
+    if (diff > 0) {
+      return {
+        cutoffText,
+        status: diff >= 2 ? 'safe' : 'pass',
+        message: `커트라인보다 ${abs}점 높습니다`,
+        tie: parsed.tie,
+        cutoffNum: parsed.num,
+        rank: diff >= 2 ? 0 : 1,
+      }
     }
-    if (diff >= 0) {
-      return { cutoffText, status: 'pass', badge: '가능', diffText: `+${diff.toFixed(2)}`, tie: parsed.tie, cutoffNum: parsed.num, rank: 1 }
+    if (diff === 0) {
+      return { cutoffText, status: 'pass', message: '커트라인과 같습니다', tie: parsed.tie, cutoffNum: parsed.num, rank: 1 }
     }
-    if (diff >= -2) {
-      return { cutoffText, status: 'close', badge: '아슬', diffText: diff.toFixed(2), tie: parsed.tie, cutoffNum: parsed.num, rank: 3 }
+    return {
+      cutoffText,
+      status: diff >= -2 ? 'close' : 'short',
+      message: `커트라인보다 ${abs}점 낮습니다`,
+      tie: parsed.tie,
+      cutoffNum: parsed.num,
+      rank: diff >= -2 ? 3 : 4,
     }
-    return { cutoffText, status: 'short', badge: '부족', diffText: diff.toFixed(2), tie: parsed.tie, cutoffNum: parsed.num, rank: 4 }
   }
-  return { cutoffText: parsed.raw, status: 'neutral', badge: null, diffText: null, tie: false, cutoffNum: -1, rank: 6 }
+  return { cutoffText: parsed.raw, status: 'neutral', message: null, tie: false, cutoffNum: -1, rank: 6 }
 }
 
 function evaluateKm(parsed, distanceKm) {
   if (parsed.kind === 'allPass') {
-    return { cutoffText: '전원합격', cutoffSub: null, status: 'allPass', badge: '전원합격', diffText: null, tie: false, cutoffNum: 0, rank: 1 }
+    return { cutoffText: '전원합격', cutoffSub: null, status: 'allPass', message: '전원합격', tie: false, cutoffNum: 0, rank: 1 }
   }
   if (parsed.kind === 'none' || parsed.kind === 'empty') {
-    return { cutoffText: '기록 없음', cutoffSub: null, status: 'empty', badge: null, diffText: null, tie: false, cutoffNum: -1, rank: 6 }
+    return { cutoffText: '기록 없음', cutoffSub: null, status: 'empty', message: null, tie: false, cutoffNum: -1, rank: 6 }
   }
   if (parsed.kind === 'km') {
     const cutoffText = `${parsed.km}km`
     const cutoffSub = parsed.region
     if (distanceKm == null) {
-      return { cutoffText, cutoffSub, status: 'neutral', badge: null, diffText: null, tie: parsed.tie, cutoffNum: parsed.km, rank: 2 }
+      return { cutoffText, cutoffSub, status: 'neutral', message: null, tie: parsed.tie, cutoffNum: parsed.km, rank: 2 }
     }
     const diff = round1(distanceKm - parsed.km)
-    if (diff >= 20) {
-      return { cutoffText, cutoffSub, status: 'safe', badge: '여유', diffText: `+${diff.toFixed(1)}km`, tie: parsed.tie, cutoffNum: parsed.km, rank: 0 }
+    const abs = Math.abs(diff).toFixed(1)
+    if (diff > 0) {
+      return {
+        cutoffText,
+        cutoffSub,
+        status: diff >= 20 ? 'safe' : 'pass',
+        message: `커트라인보다 ${abs}km 멉니다`,
+        tie: parsed.tie,
+        cutoffNum: parsed.km,
+        rank: diff >= 20 ? 0 : 1,
+      }
     }
-    if (diff >= 0) {
-      return { cutoffText, cutoffSub, status: 'pass', badge: '가능', diffText: `+${diff.toFixed(1)}km`, tie: parsed.tie, cutoffNum: parsed.km, rank: 1 }
+    if (diff === 0) {
+      return { cutoffText, cutoffSub, status: 'pass', message: '커트라인과 같습니다', tie: parsed.tie, cutoffNum: parsed.km, rank: 1 }
     }
-    if (diff >= -20) {
-      return { cutoffText, cutoffSub, status: 'close', badge: '아슬', diffText: `${diff.toFixed(1)}km`, tie: parsed.tie, cutoffNum: parsed.km, rank: 3 }
+    return {
+      cutoffText,
+      cutoffSub,
+      status: diff >= -20 ? 'close' : 'short',
+      message: `커트라인보다 ${abs}km 가깝습니다`,
+      tie: parsed.tie,
+      cutoffNum: parsed.km,
+      rank: diff >= -20 ? 3 : 4,
     }
-    return { cutoffText, cutoffSub, status: 'short', badge: '부족', diffText: `${diff.toFixed(1)}km`, tie: parsed.tie, cutoffNum: parsed.km, rank: 4 }
   }
-  return { cutoffText: parsed.raw, cutoffSub: null, status: 'neutral', badge: null, diffText: null, tie: false, cutoffNum: -1, rank: 6 }
+  return { cutoffText: parsed.raw, cutoffSub: null, status: 'neutral', message: null, tie: false, cutoffNum: -1, rank: 6 }
 }
 
 function findCollegeRow(section, college) {
