@@ -1,4 +1,4 @@
-import { findCollege, koCompare } from '../data/colleges.js'
+import { COLLEGES_SORTED, findCollege, koCompare } from '../data/colleges.js'
 import { CURRENT_STUDENT_CUTOFFS } from '../data/cutoffs.js'
 import { getInferenceSlots } from '../data/dormCapacities.js'
 import { sameCollege } from './cutoffMatch.js'
@@ -61,9 +61,11 @@ function getOfficial2026Summary(gender) {
   const main = term.sections[0]
   const alloc = term.sections[1]
   const hyeminNurse = term.sections[2]
+  const hyeminSingle = term.sections[4]
 
   const si = main.sub.indexOf(gender)
   const ci = alloc.columns.indexOf(gender)
+  const hci = hyeminSingle.columns.indexOf(gender)
 
   const gridRange = (section, rowName) => {
     const row = section.rows.find(([l]) => l === rowName)
@@ -96,6 +98,13 @@ function getOfficial2026Summary(gender) {
     return v == null ? null : { min: v, max: v, median: v, text: v.toFixed(2) }
   }
 
+  const hyeminSingleOf = (rowName) => {
+    const row = hyeminSingle.rows.find(([l]) => l === rowName)
+    if (!row || hci <= 0) return null
+    const v = parseNumericCutoff(row[hci])
+    return v == null ? null : { min: v, max: v, median: v, text: v.toFixed(2) }
+  }
+
   return {
     changui: gridRange(main, '창의관'),
     'changui-1': tableSingle('창의관 1인실'),
@@ -107,6 +116,9 @@ function getOfficial2026Summary(gender) {
       gender === '남'
         ? { text: '전원합격', median: null, min: null, max: null }
         : gridRange(hyeminNurse, '간호대학'),
+    'hyemin-medicine': { text: '전원합격', median: null, min: null, max: null },
+    'hyemin-1-nursing': hyeminSingleOf('간호대학'),
+    'hyemin-1-medicine': hyeminSingleOf('의과대학'),
   }
 }
 
@@ -199,8 +211,9 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
 
     // 일반관: 누적 TO 비중 / 경쟁률 → 상위 passShare% 가 합격
     // 혜민관(의·간호): 의과·간호 전용 풀 (경쟁률이 일반관보다 낮은 구조 반영: ratio * 0.85, 최소 1.05)
+    const medPoolTotal = slot.poolTotalTo || slot.to
     const passShare = isMed
-      ? clamp(1 / Math.max(1.05, ratio * 0.85), 0.05, 0.95)
+      ? clamp(slot.cumTo / (medPoolTotal * Math.max(1.05, ratio * 0.85)), 0.01, 0.95)
       : clamp(slot.cumTo / (totalGeneralTo * ratio), 0.01, 0.95)
     const targetPercentile = clamp(1 - passShare, 0.05, 0.99)
 
@@ -230,30 +243,41 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
 
   const dormById = new Map(dormResults.map((d) => [d.id, d]))
 
-  // 2) 단과대학별 그룹화 및 단과대 × 호관 추정 합격선
+  // 2) 단과대학별 그룹화 및 단과대 × 호관 추정 합격선 (전체 단과대학 포함)
   const byCollegeMap = new Map()
-  for (const item of jeonjuItems) {
+  for (const item of genderItems) {
     const list = byCollegeMap.get(item.collegeCode) ?? []
     list.push(item)
     byCollegeMap.set(item.collegeCode, list)
   }
 
-  const colleges = [...byCollegeMap.entries()]
-    .map(([code, list]) => {
+  const allCodes = new Set([...COLLEGES_SORTED.map((c) => c.code), ...byCollegeMap.keys()])
+
+  const colleges = [...allCodes]
+    .map((code) => {
+      const list = byCollegeMap.get(code) ?? []
       const college = findCollege(code)
       const name = college?.name ?? code
+      const specialCampus = Boolean(college?.specialCampus)
       const scoreStats = summarize(list.map((i) => i.convertedScore))
       const gpaStats = summarize(list.map((i) => i.gpa))
       const confidence = confidenceOf(scoreStats.n)
-      const valid = confidence !== 'low'
+      const valid = !specialCampus && confidence !== 'low'
       const weight = scoreStats.n / (scoreStats.n + SHRINKAGE_K)
-      const ref2025 = getOfficial2025CollegeCutoffs(college, gender)
+      const ref2025 = specialCampus ? {} : getOfficial2025CollegeCutoffs(college, gender)
 
       const estimates = {}
       for (const slot of dormResults) {
-        if (!isSlotEligible(slot, code)) {
-          estimates[slot.id] = { eligible: false, estimated: null, overallPassRate: null, ref2025: null }
+        if (specialCampus || !isSlotEligible(slot, code)) {
+          estimates[slot.id] = { eligible: false, estimated: null, passCount: null, overallPassRate: null, ref2025: null, ref2026: null }
           continue
+        }
+
+        // 호관별 공식 2026-1 참고값 (의과/간호 혜민관 개별 매핑 포함)
+        let ref2026 = official2026[slot.officialKey] ?? null
+        if (slot.id === 'hyemin' && code === 'medicine') ref2026 = official2026['hyemin-medicine'] ?? ref2026
+        if (slot.id === 'hyemin_1') {
+          ref2026 = code === 'medicine' ? official2026['hyemin-1-medicine'] : official2026['hyemin-1-nursing']
         }
 
         const overallEst = dormById.get(slot.id)?.estimated ?? null
@@ -267,8 +291,10 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
             eligible: true,
             estimated: null,
             rawEstimated: null,
+            passCount: null,
             overallPassRate: null,
             ref2025: ref2025[slot.officialKey] ?? null,
+            ref2026,
           }
           continue
         }
@@ -276,20 +302,24 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
         // 단과대 내 표본 백분위 + 전체 분포 경험베이즈 보정 (소표본 극단치 완화)
         const rawQ = quantileSorted(scoreStats.sorted, slot.targetPercentile)
         const blended = overallEst != null ? round2(weight * rawQ + (1 - weight) * overallEst) : rawQ
+        const passCount = scoreStats.sorted.filter((v) => v >= blended).length
 
         estimates[slot.id] = {
           eligible: true,
           estimated: blended,
           rawEstimated: rawQ,
+          passCount,
           overallPassRate,
           deltaFromOverall: overallEst != null ? round2(blended - overallEst) : null,
           ref2025: ref2025[slot.officialKey] ?? null,
+          ref2026,
         }
       }
 
       return {
         code,
         name,
+        specialCampus,
         n: scoreStats.n,
         confidence,
         valid,
@@ -298,8 +328,9 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
         estimates,
       }
     })
-    .sort((a, b) => Number(b.valid) - Number(a.valid) || b.n - a.n || koCompare(a.name, b.name))
+    .sort((a, b) => Number(a.specialCampus) - Number(b.specialCampus) || Number(b.valid) - Number(a.valid) || b.n - a.n || koCompare(a.name, b.name))
 
+  const activeColleges = colleges.filter((c) => !c.specialCampus && c.n > 0)
   const validCollegesCount = colleges.filter((c) => c.valid).length
 
   return {
@@ -312,6 +343,7 @@ export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } =
     overall: generalSummary,
     dorms: dormResults,
     colleges,
+    activeColleges,
     validCollegesCount,
   }
 }

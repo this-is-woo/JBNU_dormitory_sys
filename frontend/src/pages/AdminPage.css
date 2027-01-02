@@ -797,34 +797,69 @@
 }
 
 /* ── 합격선 추론 ── */
-.adm-infer-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+.adm-infer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
 }
 
-.adm-infer-card {
+.adm-infer-primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.adm-infer-college-select {
+  min-width: 210px;
+  height: 38px;
+  padding: 0 32px 0 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adm-infer-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-infer-list {
   display: grid;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adm-infer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 16px 18px;
   border: 1px solid var(--c-border);
   border-radius: var(--radius-lg);
   background: var(--c-surface);
 }
 
-.adm-infer-card.is-muted {
-  opacity: 0.65;
+.adm-infer-item-main {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
 }
 
-.adm-infer-card-head {
+.adm-infer-item-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
 }
 
-.adm-infer-card-head strong {
-  font-size: 15px;
+.adm-infer-item-head strong {
+  font-size: 16px;
   font-weight: 700;
   color: var(--c-text);
 }
@@ -835,52 +870,68 @@
   color: var(--c-text-3);
 }
 
-.adm-infer-score-row {
+.adm-infer-item-sub {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px 10px;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
 }
 
-.adm-infer-score {
-  font-size: 24px;
+.adm-infer-item-score {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  flex: none;
+  text-align: right;
+}
+
+.adm-infer-item-score strong {
+  font-size: 22px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--c-text);
 }
 
-.adm-infer-lack {
-  font-size: 14px;
-  font-weight: 600;
+.adm-infer-item-score span {
+  font-size: 12px;
   color: var(--c-text-3);
 }
 
-.adm-infer-delta {
+.adm-infer-empty {
+  display: grid;
+  gap: 6px;
+  padding: 28px 20px;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+  text-align: center;
+}
+
+.adm-infer-empty strong {
+  font-size: 15px;
+  color: var(--c-text);
+}
+
+.adm-infer-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--c-text-3);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
 }
 
-.adm-infer-delta.is-up {
+.adm-infer-badge.is-high {
+  background: var(--c-primary-soft, var(--c-surface-2));
+  color: var(--c-primary);
+}
+
+.adm-infer-badge.is-medium {
+  background: var(--c-warning-soft, var(--c-surface-2));
   color: var(--c-warning);
-}
-
-.adm-infer-delta.is-down {
-  color: var(--c-success, var(--c-primary));
-}
-
-.adm-infer-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding-top: 8px;
-  border-top: 1px solid var(--c-border);
-  font-size: 12px;
-  color: var(--c-text-3);
-  font-variant-numeric: tabular-nums;
 }
 
 .adm-infer-table .is-sticky {
@@ -942,77 +993,6 @@
   color: var(--c-text-3);
 }
 
-.adm-infer-detail {
-  display: grid;
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--c-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--c-surface);
-}
-
-.adm-infer-detail-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.adm-infer-detail-head > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.adm-infer-detail-head h4 {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.adm-infer-badge {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--c-surface-2);
-  color: var(--c-text-2);
-}
-
-.adm-infer-badge.is-high {
-  background: var(--c-primary-soft, var(--c-surface-2));
-  color: var(--c-primary);
-}
-
-.adm-infer-badge.is-medium {
-  background: var(--c-warning-soft, var(--c-surface-2));
-  color: var(--c-warning);
-}
-
-.adm-infer-metrics {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--c-bg);
-  border: 1px solid var(--c-border);
-}
-
-.adm-infer-metrics dt {
-  font-size: 12px;
-  color: var(--c-text-3);
-}
-
-.adm-infer-metrics dd {
-  margin: 2px 0 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--c-text);
-}
-
 .adm-infer-ref-body {
   display: grid;
   gap: 14px;
@@ -1041,6 +1021,23 @@
   font-size: 13px;
   line-height: 1.5;
   color: var(--c-text-2);
+}
+
+.adm-infer-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+}
+
+.adm-infer-sources a {
+  color: var(--c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.adm-infer-sources a:hover {
+  color: var(--c-text);
 }
 
 /* ── 설정 카드 ── */
@@ -1179,12 +1176,21 @@
     width: auto;
   }
 
-  .adm-infer-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .adm-infer-primary {
+    width: 100%;
   }
 
-  .adm-infer-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .adm-infer-college-select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .adm-infer-item {
+    padding: 14px 15px;
+  }
+
+  .adm-infer-item-score strong {
+    font-size: 20px;
   }
 
   .adm-selects {

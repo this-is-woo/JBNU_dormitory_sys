@@ -13,6 +13,13 @@ export const CURRENT_STUDENT_RATIO = 0.45
 export const TO_SOURCE_META = {
   baseYear: '2026학년도 기준',
   sourceUrl: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=DB000',
+  sources: [
+    { label: '시설규모 (성별·호실별 정원)', url: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=C1000' },
+    { label: '2026년 학생수용 운영 계획 (내·외국인 구분)', url: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=DB000' },
+    { label: '생활관운영세칙 제3조 (재학생 45% 원칙)', url: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=B2000' },
+    { label: '2026-1 재학생 모집안내 (선발·배정 기준)', url: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=D1000&mode=view&no=3340' },
+    { label: '2027-1 수용인원 변경 예정안 (자치위원회)', url: 'https://likehome.jbnu.ac.kr/home/main/inner.php?sMenu=D1000&mode=view&no=3542' },
+  ],
   rules: [
     '1학기 정기선발은 우선선발(국제처·HRC·기초생활수급·장애 등) 제외 잔여 정원의 신입생 55% · 재학생 45% 원칙 (생활관운영세칙 제3조)',
     '2026학년도 1학기부터 일반선발(B·D타입)은 단과대학 통합, 성별·학년별(1~4학년·대학원) 환산점수(성적 90% + 거리 10%) 고득점순 선발',
@@ -123,6 +130,7 @@ export function getInferenceSlots(gender) {
     const bTotalTo = est(hanbit.totalDomestic + daedong.totalDomestic)
     const chambitTo = est(chambit.totalDomestic)
     const hyeminTo = est(hyemin.totalDomestic)
+    const hyeminSingleTo = est(hyemin.singleDomestic)
 
     return [
       {
@@ -191,6 +199,20 @@ export function getInferenceSlots(gender) {
         medicalOnly: false,
       },
       {
+        id: 'hyemin_1',
+        name: '혜민관 1인실',
+        shortName: '혜민 1인',
+        type: 'C',
+        pool: 'medical',
+        to: hyeminSingleTo,
+        cumTo: hyeminSingleTo,
+        poolTotalTo: hyeminTo,
+        countsInTotal: false,
+        officialKey: 'hyemin-1',
+        allowLaw: false,
+        medicalOnly: true,
+      },
+      {
         id: 'hyemin',
         name: '혜민관',
         shortName: '혜민관',
@@ -198,6 +220,7 @@ export function getInferenceSlots(gender) {
         pool: 'medical',
         to: hyeminTo,
         cumTo: hyeminTo,
+        poolTotalTo: hyeminTo,
         countsInTotal: false,
         officialKey: 'hyemin',
         allowLaw: false,
@@ -217,6 +240,7 @@ export function getInferenceSlots(gender) {
   const saebitTo = est(saebit.totalDomestic)
   const chambitTo = est(chambit.totalDomestic)
   const hyeminTo = est(hyemin.totalDomestic)
+  const hyeminSingleTo = est(hyemin.singleDomestic)
 
   return [
     {
@@ -272,6 +296,20 @@ export function getInferenceSlots(gender) {
       medicalOnly: false,
     },
     {
+      id: 'hyemin_1',
+      name: '혜민관 1인실',
+      shortName: '혜민 1인',
+      type: 'C',
+      pool: 'medical',
+      to: hyeminSingleTo,
+      cumTo: hyeminSingleTo,
+      poolTotalTo: hyeminTo,
+      countsInTotal: false,
+      officialKey: 'hyemin-1',
+      allowLaw: false,
+      medicalOnly: true,
+    },
+    {
       id: 'hyemin',
       name: '혜민관',
       shortName: '혜민관',
@@ -279,6 +317,7 @@ export function getInferenceSlots(gender) {
       pool: 'medical',
       to: hyeminTo,
       cumTo: hyeminTo,
+      poolTotalTo: hyeminTo,
       countsInTotal: false,
       officialKey: 'hyemin',
       allowLaw: false,
