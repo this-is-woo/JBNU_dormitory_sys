@@ -900,6 +900,21 @@
   color: var(--c-text-3);
 }
 
+.adm-infer-item.is-empty {
+  opacity: 0.55;
+}
+
+.adm-infer-item.is-unplaced {
+  border-style: dashed;
+  background: var(--c-bg);
+}
+
+.adm-infer-none {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
 .adm-infer-empty {
   display: grid;
   gap: 6px;

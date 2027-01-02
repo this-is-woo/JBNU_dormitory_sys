@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CURRENT_STUDENT_RATIO, DORM_CAPACITIES, TO_SOURCE_META } from '../../data/dormCapacities.js'
 import { fetchFirstScores } from '../../lib/admin.js'
 import {
-  COMPETITION_PRESETS,
-  MIN_COLLEGE_SAMPLE,
-  RELIABLE_COLLEGE_SAMPLE,
-  inferCutoffs,
+  ALL_COLLEGES_CODE,
+  PLACE_RATIO_PRESETS,
+  SMALL_SAMPLE,
+  buildRankedPlacements,
 } from '../../lib/cutoffInference.js'
 import { IconAlert, IconInfo } from '../common/Icons.jsx'
 import StatTile from './StatTile.jsx'
@@ -21,12 +21,7 @@ const PERIODS = [
 const GENDERS = ['남', '여']
 
 const formatScore = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—')
-
-const CONFIDENCE_LABEL = {
-  high: '신뢰도 높음',
-  medium: '참고 (소표본 보정)',
-  low: '표본 부족',
-}
+const formatRankRange = (start, end) => (start === end ? `${start}등` : `${start}~${end}등`)
 
 function OfficialToDetails({ gender }) {
   const rows = DORM_CAPACITIES.filter((d) => d.byGender[gender]).map((d) => {
@@ -44,19 +39,13 @@ function OfficialToDetails({ gender }) {
 
   return (
     <details className="adm-table-toggle adm-infer-ref">
-      <summary>공식 TO · 선발 방식 · 출처 보기</summary>
+      <summary>호관별 공식 TO · 배치 기준 · 출처</summary>
       <div className="adm-infer-ref-body">
         <div className="adm-infer-rules">
-          <h4>추론 기준 및 선발 방식</h4>
-          <ul>
-            {TO_SOURCE_META.rules.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
+          <h4>배치 방식</h4>
           <p className="adm-hint">
-            각 호관의 내국인 일반 정원(재학생 45% 기준) 누적 비중과 예상 경쟁률로 목표 백분위를 산출해 선택한
-            단과대학의 첫 계산 분포에 적용해요. 표본 {MIN_COLLEGE_SAMPLE}명 이상만 추론하며, 소표본 극단치를 줄이기
-            위해 전체 분포와 경험베이즈 보정(n/(n+5))을 함께 반영합니다.
+            선택한 단과대학·성별의 첫 계산 점수를 높은 순으로 줄세워, 인기 호관부터 공식 재학생 추정 TO(45%) 비중대로
+            순차 배치합니다. 각 호관에 마지막으로 들어간 등수의 실제 점수가 그대로 합격선으로 표시돼요.
           </p>
           <p className="adm-hint">{TO_SOURCE_META.upcomingNote}</p>
         </div>
@@ -71,7 +60,7 @@ function OfficialToDetails({ gender }) {
                   내국인 정원
                 </th>
                 <th scope="col" className="is-num">
-                  재학생 추정 TO
+                  재학생 TO (45%)
                 </th>
                 <th scope="col">호실 구성 · 비고</th>
               </tr>
@@ -104,16 +93,15 @@ function OfficialToDetails({ gender }) {
   )
 }
 
-function AllCollegesOverview({ result, selectedCode, onPick }) {
-  const rows = result.activeColleges
+function AllCollegesOverview({ result, activeCode, onPick }) {
+  const rows = result.activeColleges.filter((c) => c.code !== 'medicine' && c.code !== 'nursing' && c.code !== 'law')
   if (!rows.length) return null
 
-  const hasMed = rows.some((c) => c.code === 'medicine' || c.code === 'nursing')
-  const dorms = result.dorms.filter((d) => (!d.medicalOnly || hasMed) && d.id !== 'hyemin_1')
+  const dorms = result.generalDorms
 
   return (
     <details className="adm-table-toggle">
-      <summary>전체 단과대학 한눈에 비교 ({rows.length}개)</summary>
+      <summary>일반 단과대학 한눈에 비교 ({rows.length}개)</summary>
       <div className="adm-table-wrap">
         <table className="adm-table adm-infer-table">
           <thead>
@@ -122,7 +110,7 @@ function AllCollegesOverview({ result, selectedCode, onPick }) {
                 단과대학
               </th>
               <th scope="col" className="is-num">
-                표본
+                인원
               </th>
               <th scope="col" className="is-num">
                 평균
@@ -136,11 +124,12 @@ function AllCollegesOverview({ result, selectedCode, onPick }) {
           </thead>
           <tbody>
             {rows.map((c) => {
-              const active = c.code === selectedCode
+              const byDorm = new Map(c.placements.map((p) => [p.id, p]))
+              const isSelected = c.code === activeCode
               return (
                 <tr
                   key={c.code}
-                  className={`adm-infer-row is-${c.confidence}${active ? ' is-selected' : ''}`}
+                  className={`adm-infer-row${c.n < SMALL_SAMPLE ? ' is-low' : ''}${isSelected ? ' is-selected' : ''}`}
                   onClick={() => onPick(c.code)}
                 >
                   <th scope="row" className="is-sticky">
@@ -155,23 +144,13 @@ function AllCollegesOverview({ result, selectedCode, onPick }) {
                       {c.name}
                     </button>
                   </th>
-                  <td className="is-num tabular">
-                    {formatCount(c.n)}
-                    {c.confidence === 'medium' && <span className="adm-infer-tag">참고</span>}
-                  </td>
+                  <td className="is-num tabular">{formatCount(c.n)}</td>
                   <td className="is-num tabular">{formatScore(c.score.mean)}</td>
                   {dorms.map((d) => {
-                    const est = c.estimates[d.id]
-                    if (!est?.eligible) {
-                      return (
-                        <td key={d.id} className="is-num adm-muted">
-                          ·
-                        </td>
-                      )
-                    }
+                    const p = byDorm.get(d.id)
                     return (
                       <td key={d.id} className="is-num tabular">
-                        {est.estimated != null ? formatScore(est.estimated) : '—'}
+                        {p?.cutoff != null ? formatScore(p.cutoff) : '—'}
                       </td>
                     )
                   })}
@@ -185,12 +164,12 @@ function AllCollegesOverview({ result, selectedCode, onPick }) {
   )
 }
 
-/** 단과대학 · 성별 선택 기반 호관별 합격선 추론 */
+/** 첫 계산 데이터를 높은 점수순으로 줄세워 인기 호관부터 TO 비중대로 배치한 합격선 */
 export default function AdminCutoffInference() {
   const [gender, setGender] = useState('남')
   const [collegeCode, setCollegeCode] = useState('')
   const [days, setDays] = useState('')
-  const [ratio, setRatio] = useState('1.5')
+  const [placeRatio, setPlaceRatio] = useState('1')
   const [state, setState] = useState({ status: 'loading' })
   const topRef = useRef(null)
 
@@ -207,44 +186,30 @@ export default function AdminCutoffInference() {
 
   const result = useMemo(() => {
     if (state.status !== 'ready') return null
-    return inferCutoffs(state.data.items, { gender: state.gender, competitionRatio: Number(ratio) })
-  }, [state, ratio])
+    return buildRankedPlacements(state.data.items, { gender: state.gender, placeRatio: Number(placeRatio) })
+  }, [state, placeRatio])
 
   const defaultCode = useMemo(() => {
     if (!result) return ''
-    const best = result.colleges.find((c) => c.valid) ?? result.activeColleges[0] ?? result.colleges[0]
-    return best?.code ?? ''
+    return result.activeColleges[0]?.code ?? ALL_COLLEGES_CODE
   }, [result])
 
   const activeCode = collegeCode || defaultCode
 
   const collegeGroups = useMemo(() => {
-    if (!result) return { valid: [], sparse: [], special: [] }
+    if (!result) return { withData: [], empty: [], special: [] }
     return {
-      valid: result.colleges.filter((c) => c.valid),
-      sparse: result.colleges.filter((c) => !c.specialCampus && !c.valid),
+      withData: result.colleges.filter((c) => !c.specialCampus && c.n > 0),
+      empty: result.colleges.filter((c) => !c.specialCampus && c.n === 0),
       special: result.colleges.filter((c) => c.specialCampus),
     }
   }, [result])
 
-  const selected = useMemo(
-    () => (result && activeCode ? result.colleges.find((c) => c.code === activeCode) ?? null : null),
-    [result, activeCode],
-  )
-
-  // 선택한 단과대학의 지원 가능 호관 목록 (의과·간호는 전용 혜민관을 최상단 배치)
-  const dormCards = useMemo(() => {
-    if (!result || !selected || selected.specialCampus) return []
-    const isMed = selected.code === 'medicine' || selected.code === 'nursing'
-    const list = result.dorms
-      .filter((d) => selected.estimates[d.id]?.eligible)
-      .map((d) => ({ dorm: d, est: selected.estimates[d.id] }))
-
-    if (isMed) {
-      list.sort((a, b) => Number(b.dorm.medicalOnly) - Number(a.dorm.medicalOnly))
-    }
-    return list
-  }, [result, selected])
+  const selected = useMemo(() => {
+    if (!result || !activeCode) return null
+    if (activeCode === ALL_COLLEGES_CODE) return result.overall
+    return result.colleges.find((c) => c.code === activeCode) ?? result.overall
+  }, [result, activeCode])
 
   const pickCollege = (code) => {
     setCollegeCode(code)
@@ -263,32 +228,39 @@ export default function AdminCutoffInference() {
             onChange={(e) => setCollegeCode(e.target.value)}
           >
             {!result && <option value="">단과대학 불러오는 중…</option>}
-            {collegeGroups.valid.length > 0 && (
-              <optgroup label={`추론 가능 (${MIN_COLLEGE_SAMPLE}명 이상)`}>
-                {collegeGroups.valid.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({formatCount(c.n)}명)
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {collegeGroups.sparse.length > 0 && (
-              <optgroup label={`표본 부족 (${MIN_COLLEGE_SAMPLE}명 미만)`}>
-                {collegeGroups.sparse.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({c.n > 0 ? `${formatCount(c.n)}명` : '기록 없음'})
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {collegeGroups.special.length > 0 && (
-              <optgroup label="특성화캠퍼스 (익산)">
-                {collegeGroups.special.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name} ({formatCount(c.n)}명)
-                  </option>
-                ))}
-              </optgroup>
+            {result && (
+              <>
+                <option value={ALL_COLLEGES_CODE}>
+                  전체 단과대학 ({formatCount(result.overall.n)}명)
+                </option>
+                {collegeGroups.withData.length > 0 && (
+                  <optgroup label="단과대학">
+                    {collegeGroups.withData.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({formatCount(c.n)}명)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {collegeGroups.empty.length > 0 && (
+                  <optgroup label="기록 없음">
+                    {collegeGroups.empty.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} (0명)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {collegeGroups.special.length > 0 && (
+                  <optgroup label="특성화캠퍼스 (익산)">
+                    {collegeGroups.special.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name} ({formatCount(c.n)}명)
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </>
             )}
           </select>
 
@@ -310,11 +282,11 @@ export default function AdminCutoffInference() {
         <div className="adm-selects">
           <select
             className="select adm-select"
-            aria-label="예상 경쟁률"
-            value={ratio}
-            onChange={(e) => setRatio(e.target.value)}
+            aria-label="배치 비율"
+            value={placeRatio}
+            onChange={(e) => setPlaceRatio(e.target.value)}
           >
-            {COMPETITION_PRESETS.map((p) => (
+            {PLACE_RATIO_PRESETS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
@@ -342,27 +314,29 @@ export default function AdminCutoffInference() {
         <div className={`adm-stack${state.loading ? ' is-loading' : ''}`}>
           <div className="adm-stats-row is-three">
             <StatTile
-              label={`${selected.name} · ${result.gender} 표본`}
+              label={`${selected.name} · ${result.gender}`}
               value={`${formatCount(selected.n)}명`}
-              sub={selected.specialCampus ? '특성화캠퍼스 (익산)' : CONFIDENCE_LABEL[selected.confidence]}
+              sub={
+                selected.specialCampus
+                  ? '특성화캠퍼스 (익산)'
+                  : selected.n > 0
+                    ? `${formatCount(selected.placedTotal)}명 배치`
+                    : '기록 없음'
+              }
             />
             <StatTile
-              label="평균 환산점수"
+              label="평균 점수"
               value={selected.n > 0 ? `${formatScore(selected.score.mean)}점` : '—'}
               sub={
                 selected.n > 0
                   ? `중앙 ${formatScore(selected.score.median)} · 학점 ${formatGpa(selected.gpa.mean)}`
-                  : '기록 없음'
+                  : undefined
               }
             />
             <StatTile
-              label="가운데 50%"
-              value={selected.n >= 2 ? `${formatScore(selected.score.q1)} ~ ${formatScore(selected.score.q3)}` : '—'}
-              sub={
-                selected.n > 0
-                  ? `최저 ${formatScore(selected.score.min)} ~ 최고 ${formatScore(selected.score.max)}`
-                  : undefined
-              }
+              label="최고 ~ 최저"
+              value={selected.n > 0 ? `${formatScore(selected.score.max)} ~ ${formatScore(selected.score.min)}` : '—'}
+              sub={selected.n > 0 ? '실제 첫 계산 점수 범위' : undefined}
             />
           </div>
 
@@ -370,76 +344,92 @@ export default function AdminCutoffInference() {
             <div className="notice notice-info">
               <IconInfo width={18} height={18} />
               <p>
-                <strong>{selected.name}</strong>은 익산 특성화캠퍼스(청운관) 지원 대상이라 전주캠퍼스 호관별 추론에서
+                <strong>{selected.name}</strong>은 익산 특성화캠퍼스(청운관) 지원 대상이라 전주캠퍼스 호관 배치에서
                 제외돼요.
               </p>
             </div>
-          ) : !selected.valid ? (
+          ) : selected.n === 0 ? (
             <div className="adm-infer-empty">
               <strong>
-                {selected.n === 0
-                  ? `${selected.name} (${result.gender}) 첫 계산 기록이 아직 없어요.`
-                  : `표본이 ${formatCount(selected.n)}명이라 합격선을 추론하기 부족해요.`}
+                {selected.name} ({result.gender}) 첫 계산 기록이 아직 없어요.
               </strong>
-              <p className="adm-hint">
-                최소 {MIN_COLLEGE_SAMPLE}명 이상 모이면 호관별 추정 합격선이 자동으로 표시됩니다.
-                {result.validCollegesCount > 0 && ` 위 목록에서 추론 가능한 단과대학(${result.validCollegesCount}곳)을 선택해 보세요.`}
-              </p>
+              <p className="adm-hint">다른 단과대학이나 성별을 선택해 확인해 보세요.</p>
             </div>
           ) : (
             <section className="adm-section" aria-labelledby="adm-infer-result-title">
               <div className="adm-section-head">
                 <div className="adm-infer-title-row">
-                  <h3 id="adm-infer-result-title">호관별 추정 합격선</h3>
-                  <span className={`adm-infer-badge is-${selected.confidence}`}>
-                    {CONFIDENCE_LABEL[selected.confidence]}
-                  </span>
+                  <h3 id="adm-infer-result-title">호관별 배치 합격선</h3>
+                  {selected.n < SMALL_SAMPLE && (
+                    <span className="adm-infer-badge is-medium">표본 적음 ({selected.n}명)</span>
+                  )}
                 </div>
                 <p className="adm-hint">
-                  {selected.confidence === 'medium'
-                    ? `표본 ${selected.n}명(${RELIABLE_COLLEGE_SAMPLE}명 미만)이라 전체 분포와 보정했어요.`
-                    : `재학생 추정 TO · 예상 경쟁률 ${result.competitionRatio}배 기준`}
+                  높은 점수부터 인기 호관 순으로 TO 비중대로 배치 · 각 호관의 마지막 등수 점수
                 </p>
               </div>
 
               <ul className="adm-infer-list">
-                {dormCards.map(({ dorm, est }) => {
-                  const officialText = est.ref2025
-                    ? `2025-1 단대 ${est.ref2025.text}`
-                    : est.ref2026
-                      ? `2026-1 공식 ${est.ref2026.text}`
-                      : null
-
-                  return (
-                    <li key={dorm.id} className="adm-infer-item">
-                      <div className="adm-infer-item-main">
-                        <div className="adm-infer-item-head">
-                          <strong>{dorm.name}</strong>
-                          <span className="adm-infer-type">
-                            {dorm.type}타입{dorm.medicalOnly ? ' · 전용' : ''}
-                          </span>
-                        </div>
-                        <p className="adm-infer-item-sub">
-                          <span>TO 약 {formatCount(dorm.to)}명</span>
-                          <span>상위 {dorm.passSharePct}%</span>
-                          {officialText && <span>{officialText}</span>}
-                        </p>
-                      </div>
-
-                      <div className="adm-infer-item-score">
-                        <strong className="tabular">{formatScore(est.estimated)}점</strong>
-                        <span className="tabular">
-                          {formatCount(selected.n)}명 중 {formatCount(est.passCount)}명 통과권
+                {selected.placements.map((p) => (
+                  <li key={p.id} className={`adm-infer-item${p.count === 0 ? ' is-empty' : ''}`}>
+                    <div className="adm-infer-item-main">
+                      <div className="adm-infer-item-head">
+                        <strong>{p.name}</strong>
+                        <span className="adm-infer-type">
+                          {p.type}타입 · TO {p.sharePct}%
                         </span>
                       </div>
-                    </li>
-                  )
-                })}
+                      <p className="adm-infer-item-sub">
+                        <span>재학생 TO 약 {formatCount(p.to)}명</span>
+                        {p.officialRef && <span>{p.officialRef}</span>}
+                      </p>
+                    </div>
+
+                    <div className="adm-infer-item-score">
+                      {p.count > 0 ? (
+                        <>
+                          <strong className="tabular">{formatScore(p.cutoff)}점</strong>
+                          <span className="tabular">
+                            {formatRankRange(p.startRank, p.endRank)} ({formatCount(p.count)}명)
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="adm-infer-none">배정 없음</span>
+                          <span className="tabular">0명</span>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                ))}
+
+                {selected.unplaced && (
+                  <li className="adm-infer-item is-unplaced">
+                    <div className="adm-infer-item-main">
+                      <div className="adm-infer-item-head">
+                        <strong>미배정 (탈락권)</strong>
+                        <span className="adm-infer-type">상위 {Math.round(result.placeRatio * 100)}% 밖</span>
+                      </div>
+                      <p className="adm-infer-item-sub">
+                        <span>
+                          {formatScore(selected.unplaced.topScore)} ~ {formatScore(selected.unplaced.minScore)}점
+                        </span>
+                      </p>
+                    </div>
+
+                    <div className="adm-infer-item-score">
+                      <span className="adm-infer-none">
+                        {formatRankRange(selected.unplaced.startRank, selected.unplaced.endRank)}
+                      </span>
+                      <span className="tabular">{formatCount(selected.unplaced.count)}명</span>
+                    </div>
+                  </li>
+                )}
               </ul>
             </section>
           )}
 
-          <AllCollegesOverview result={result} selectedCode={selected.code} onPick={pickCollege} />
+          <AllCollegesOverview result={result} activeCode={activeCode} onPick={pickCollege} />
           <OfficialToDetails gender={result.gender} />
         </div>
       )}

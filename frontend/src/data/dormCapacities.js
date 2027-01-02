@@ -110,218 +110,71 @@ export const DORM_CAPACITIES = [
 ]
 
 /**
- * 성별 기준 추론 대상 호관 슬롯 목록 (인기·배정 우선순위 순)
- * - pool: 'general' (A·B·D 일반관 누적 TO 순위 모델) | 'medical' (C타입 의·간호 전용 풀)
- * - subOf: 상위 통합선발 호관 중 고득점 배정 슬롯 (예: 창의관 1인실, 한빛관 2인실)
+ * 성별 · 단과대학 기준 인기순 비중복 호관 배치 목록 (위에서부터 순서대로 채움)
+ * 각 호관의 to 합이 해당 그룹의 전체 재학생 추정 TO(100%)가 된다.
  */
-export function getInferenceSlots(gender) {
+export function getPlacementDorms(gender, collegeCode = '') {
   const est = (n) => Math.max(1, Math.round(n * CURRENT_STUDENT_RATIO))
+  const changui = DORM_CAPACITIES.find((d) => d.code === 'changui').byGender[gender]
+  const hyemin = DORM_CAPACITIES.find((d) => d.code === 'hyemin').byGender[gender]
+
+  const withShares = (list) => {
+    const totalTo = list.reduce((sum, d) => sum + d.to, 0)
+    let cum = 0
+    return list.map((d) => {
+      cum += d.to
+      return {
+        ...d,
+        totalTo,
+        share: d.to / totalTo,
+        sharePct: Math.round((d.to / totalTo) * 1000) / 10,
+        cumShare: cum / totalTo,
+      }
+    })
+  }
+
+  // 법학전문대학원: 창의관 전용
+  if (collegeCode === 'law') {
+    const singleTo = est(changui.singleDomestic)
+    const doubleTo = est(changui.totalDomestic - changui.singleDomestic)
+    return withShares([
+      { id: 'changui_1', name: '창의관 1인실', shortName: '창의 1인', type: 'D', to: singleTo, officialKey: 'changui-1' },
+      { id: 'changui_2', name: '창의관 2인실', shortName: '창의 2인', type: 'D', to: doubleTo, officialKey: 'changui' },
+    ])
+  }
+
+  // 의과대학 · 간호대학: 혜민관 전용 (C타입)
+  if (collegeCode === 'medicine' || collegeCode === 'nursing') {
+    const singleTo = est(hyemin.singleDomestic)
+    const doubleTo = est(hyemin.totalDomestic - hyemin.singleDomestic)
+    return withShares([
+      { id: 'hyemin_1', name: '혜민관 1인실', shortName: '혜민 1인', type: 'C', to: singleTo, officialKey: 'hyemin-1', medicalOnly: true },
+      { id: 'hyemin_2', name: '혜민관 2인실', shortName: '혜민 2인', type: 'C', to: doubleTo, officialKey: 'hyemin', medicalOnly: true },
+    ])
+  }
+
+  const chambit = DORM_CAPACITIES.find((d) => d.code === 'chambit').byGender[gender]
 
   if (gender === '남') {
-    const changui = DORM_CAPACITIES.find((d) => d.code === 'changui').byGender.남
     const hanbit = DORM_CAPACITIES.find((d) => d.code === 'hanbit').byGender.남
     const daedong = DORM_CAPACITIES.find((d) => d.code === 'daedong').byGender.남
-    const chambit = DORM_CAPACITIES.find((d) => d.code === 'chambit').byGender.남
-    const hyemin = DORM_CAPACITIES.find((d) => d.code === 'hyemin').byGender.남
 
-    const changuiTo = est(changui.totalDomestic)
-    const changuiSingleTo = est(changui.singleDomestic)
-    const hanbit2To = est(hanbit.room2Domestic)
-    const bTotalTo = est(hanbit.totalDomestic + daedong.totalDomestic)
-    const chambitTo = est(chambit.totalDomestic)
-    const hyeminTo = est(hyemin.totalDomestic)
-    const hyeminSingleTo = est(hyemin.singleDomestic)
-
-    return [
-      {
-        id: 'changui_1',
-        name: '창의관 1인실',
-        shortName: '창의 1인',
-        type: 'D',
-        pool: 'general',
-        to: changuiSingleTo,
-        cumTo: changuiSingleTo,
-        countsInTotal: false,
-        officialKey: 'changui-1',
-        allowLaw: true,
-        medicalOnly: false,
-      },
-      {
-        id: 'changui',
-        name: '창의관',
-        shortName: '창의관',
-        type: 'D',
-        pool: 'general',
-        to: changuiTo,
-        cumTo: changuiTo,
-        countsInTotal: true,
-        officialKey: 'changui',
-        allowLaw: true,
-        medicalOnly: false,
-      },
-      {
-        id: 'hanbit_2',
-        name: '한빛관 2인실',
-        shortName: '한빛 2인',
-        type: 'B',
-        pool: 'general',
-        to: hanbit2To,
-        cumTo: changuiTo + hanbit2To,
-        countsInTotal: false,
-        officialKey: 'hanbit-2',
-        allowLaw: false,
-        medicalOnly: false,
-      },
-      {
-        id: 'b_male',
-        name: '한빛 · 대동관',
-        shortName: '한빛·대동',
-        type: 'B',
-        pool: 'general',
-        to: bTotalTo,
-        cumTo: changuiTo + bTotalTo,
-        countsInTotal: true,
-        officialKey: 'b-male',
-        allowLaw: false,
-        medicalOnly: false,
-      },
-      {
-        id: 'chambit',
-        name: '참빛관',
-        shortName: '참빛관',
-        type: 'A',
-        pool: 'general',
-        to: chambitTo,
-        cumTo: changuiTo + bTotalTo + chambitTo,
-        countsInTotal: true,
-        officialKey: 'chambit',
-        allowLaw: false,
-        medicalOnly: false,
-      },
-      {
-        id: 'hyemin_1',
-        name: '혜민관 1인실',
-        shortName: '혜민 1인',
-        type: 'C',
-        pool: 'medical',
-        to: hyeminSingleTo,
-        cumTo: hyeminSingleTo,
-        poolTotalTo: hyeminTo,
-        countsInTotal: false,
-        officialKey: 'hyemin-1',
-        allowLaw: false,
-        medicalOnly: true,
-      },
-      {
-        id: 'hyemin',
-        name: '혜민관',
-        shortName: '혜민관',
-        type: 'C',
-        pool: 'medical',
-        to: hyeminTo,
-        cumTo: hyeminTo,
-        poolTotalTo: hyeminTo,
-        countsInTotal: false,
-        officialKey: 'hyemin',
-        allowLaw: false,
-        medicalOnly: true,
-      },
-    ]
+    return withShares([
+      { id: 'changui_1', name: '창의관 1인실', shortName: '창의 1인', type: 'D', to: est(changui.singleDomestic), officialKey: 'changui-1' },
+      { id: 'changui_2', name: '창의관 2인실', shortName: '창의 2인', type: 'D', to: est(changui.totalDomestic - changui.singleDomestic), officialKey: 'changui' },
+      { id: 'hanbit_2', name: '한빛관 2인실', shortName: '한빛 2인', type: 'B', to: est(hanbit.room2Domestic), officialKey: 'hanbit-2' },
+      { id: 'hanbit_4', name: '한빛관 4인실', shortName: '한빛 4인', type: 'B', to: est(hanbit.room4Domestic), officialKey: 'hanbit-4' },
+      { id: 'daedong', name: '대동관', shortName: '대동관', type: 'B', to: est(daedong.totalDomestic), officialKey: 'daedong' },
+      { id: 'chambit', name: '참빛관', shortName: '참빛관', type: 'A', to: est(chambit.totalDomestic), officialKey: 'chambit' },
+    ])
   }
 
   // 여자
-  const changui = DORM_CAPACITIES.find((d) => d.code === 'changui').byGender.여
   const saebit = DORM_CAPACITIES.find((d) => d.code === 'saebit').byGender.여
-  const chambit = DORM_CAPACITIES.find((d) => d.code === 'chambit').byGender.여
-  const hyemin = DORM_CAPACITIES.find((d) => d.code === 'hyemin').byGender.여
-
-  const changuiTo = est(changui.totalDomestic)
-  const changuiSingleTo = est(changui.singleDomestic)
-  const saebitTo = est(saebit.totalDomestic)
-  const chambitTo = est(chambit.totalDomestic)
-  const hyeminTo = est(hyemin.totalDomestic)
-  const hyeminSingleTo = est(hyemin.singleDomestic)
-
-  return [
-    {
-      id: 'changui_1',
-      name: '창의관 1인실',
-      shortName: '창의 1인',
-      type: 'D',
-      pool: 'general',
-      to: changuiSingleTo,
-      cumTo: changuiSingleTo,
-      countsInTotal: false,
-      officialKey: 'changui-1',
-      allowLaw: true,
-      medicalOnly: false,
-    },
-    {
-      id: 'changui',
-      name: '창의관',
-      shortName: '창의관',
-      type: 'D',
-      pool: 'general',
-      to: changuiTo,
-      cumTo: changuiTo,
-      countsInTotal: true,
-      officialKey: 'changui',
-      allowLaw: true,
-      medicalOnly: false,
-    },
-    {
-      id: 'saebit',
-      name: '새빛관',
-      shortName: '새빛관',
-      type: 'B',
-      pool: 'general',
-      to: saebitTo,
-      cumTo: changuiTo + saebitTo,
-      countsInTotal: true,
-      officialKey: 'saebit',
-      allowLaw: false,
-      medicalOnly: false,
-    },
-    {
-      id: 'chambit',
-      name: '참빛관',
-      shortName: '참빛관',
-      type: 'A',
-      pool: 'general',
-      to: chambitTo,
-      cumTo: changuiTo + saebitTo + chambitTo,
-      countsInTotal: true,
-      officialKey: 'chambit',
-      allowLaw: false,
-      medicalOnly: false,
-    },
-    {
-      id: 'hyemin_1',
-      name: '혜민관 1인실',
-      shortName: '혜민 1인',
-      type: 'C',
-      pool: 'medical',
-      to: hyeminSingleTo,
-      cumTo: hyeminSingleTo,
-      poolTotalTo: hyeminTo,
-      countsInTotal: false,
-      officialKey: 'hyemin-1',
-      allowLaw: false,
-      medicalOnly: true,
-    },
-    {
-      id: 'hyemin',
-      name: '혜민관',
-      shortName: '혜민관',
-      type: 'C',
-      pool: 'medical',
-      to: hyeminTo,
-      cumTo: hyeminTo,
-      poolTotalTo: hyeminTo,
-      countsInTotal: false,
-      officialKey: 'hyemin',
-      allowLaw: false,
-      medicalOnly: true,
-    },
-  ]
+  return withShares([
+    { id: 'changui_1', name: '창의관 1인실', shortName: '창의 1인', type: 'D', to: est(changui.singleDomestic), officialKey: 'changui-1' },
+    { id: 'changui_2', name: '창의관 2인실', shortName: '창의 2인', type: 'D', to: est(changui.totalDomestic - changui.singleDomestic), officialKey: 'changui' },
+    { id: 'saebit', name: '새빛관', shortName: '새빛관', type: 'B', to: est(saebit.totalDomestic), officialKey: 'saebit' },
+    { id: 'chambit', name: '참빛관', shortName: '참빛관', type: 'A', to: est(chambit.totalDomestic), officialKey: 'chambit' },
+  ])
 }

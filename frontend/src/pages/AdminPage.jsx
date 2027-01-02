@@ -24,7 +24,7 @@ const TABS = [
 
 const STATS_VIEWS = [
   { id: 'first', label: '첫 환산점수' },
-  { id: 'infer', label: '합격선 추론' },
+  { id: 'infer', label: '합격선' },
   { id: 'gpa', label: '단과대 학점' },
 ]
 

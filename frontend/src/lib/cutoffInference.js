@@ -1,48 +1,34 @@
 import { COLLEGES_SORTED, findCollege, koCompare } from '../data/colleges.js'
 import { CURRENT_STUDENT_CUTOFFS } from '../data/cutoffs.js'
-import { getInferenceSlots } from '../data/dormCapacities.js'
+import { getPlacementDorms } from '../data/dormCapacities.js'
 import { sameCollege } from './cutoffMatch.js'
 
-/** 유효 표본 기준 */
-export const MIN_COLLEGE_SAMPLE = 5 // 5명 미만은 표본 부족으로 추정치 숨김
-export const RELIABLE_COLLEGE_SAMPLE = 10 // 10명 이상이면 신뢰도 높음
-export const MIN_OVERALL_SAMPLE = 8 // 전체(성별) 표본 최소 기준
-const SHRINKAGE_K = 5 // 경험베이즈 보정 강도: n / (n + 5)
+export const ALL_COLLEGES_CODE = '__all__'
+export const SMALL_SAMPLE = 5
 
-export const COMPETITION_PRESETS = [
-  { value: '1.2', ratio: 1.2, label: '경쟁률 1.2배 (완화)' },
-  { value: '1.5', ratio: 1.5, label: '경쟁률 1.5배 (기본)' },
-  { value: '1.8', ratio: 1.8, label: '경쟁률 1.8배 (보통↑)' },
-  { value: '2.2', ratio: 2.2, label: '경쟁률 2.2배 (보수)' },
+/** 현재 표본 중 상위 몇 %를 생활관에 배치할지 (기본: 100% 전원 배치) */
+export const PLACE_RATIO_PRESETS = [
+  { value: '1', ratio: 1, label: '전원 배치 (100%)' },
+  { value: '0.8', ratio: 0.8, label: '상위 80% 배치' },
+  { value: '0.7', ratio: 0.7, label: '상위 70% 배치' },
+  { value: '0.6', ratio: 0.6, label: '상위 60% 배치' },
 ]
 
 const round2 = (x) => Math.round(x * 100) / 100
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 
-/** 정렬된 숫자 배열의 선형보간 백분위수 (p in [0, 1]) */
-function quantileSorted(sorted, p) {
-  const n = sorted.length
-  if (!n) return null
-  if (n === 1) return round2(sorted[0])
-  const pos = clamp(p, 0, 1) * (n - 1)
-  const lo = Math.floor(pos)
-  const hi = Math.ceil(pos)
-  return round2(sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo))
-}
-
-function summarize(values) {
-  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b)
-  const n = sorted.length
-  if (!n) return { n: 0, sorted, mean: null, min: null, q1: null, median: null, q3: null, max: null }
+function summarizeDesc(values) {
+  const desc = values.filter(Number.isFinite).sort((a, b) => b - a)
+  const n = desc.length
+  if (!n) return { n: 0, desc, mean: null, min: null, median: null, max: null }
+  const mid = Math.floor(n / 2)
+  const median = n % 2 ? desc[mid] : (desc[mid - 1] + desc[mid]) / 2
   return {
     n,
-    sorted,
-    mean: round2(sorted.reduce((s, x) => s + x, 0) / n),
-    min: round2(sorted[0]),
-    q1: quantileSorted(sorted, 0.25),
-    median: quantileSorted(sorted, 0.5),
-    q3: quantileSorted(sorted, 0.75),
-    max: round2(sorted[n - 1]),
+    desc,
+    mean: round2(desc.reduce((s, x) => s + x, 0) / n),
+    max: round2(desc[0]),
+    median: round2(median),
+    min: round2(desc[n - 1]),
   }
 }
 
@@ -52,10 +38,8 @@ function parseNumericCutoff(raw) {
   return m ? Number(m[1]) : null
 }
 
-/**
- * 2026-1 공식 커트라인 요약 (호관별 1~4학년·대학원 범위 및 중앙값)
- */
-function getOfficial2026Summary(gender) {
+/** 2026-1 공식 커트라인 참고값 */
+function getOfficial2026(gender) {
   const term = CURRENT_STUDENT_CUTOFFS.find((t) => t.term === '2026-1')
   if (!term) return {}
   const main = term.sections[0]
@@ -78,272 +62,225 @@ function getOfficial2026Summary(gender) {
       const v = parseNumericCutoff(raw)
       if (v != null) nums.push(v)
     }
-    if (!nums.length) return allPass ? { text: '전원합격', median: null, min: null, max: null } : null
+    if (!nums.length) return allPass ? '전원합격' : null
     nums.sort((a, b) => a - b)
     const min = round2(nums[0])
     const max = round2(nums[nums.length - 1])
-    const median = quantileSorted(nums, 0.5)
-    return {
-      min,
-      max,
-      median,
-      text: min === max ? `${min.toFixed(2)}` : `${min.toFixed(2)}~${max.toFixed(2)}`,
-    }
+    return min === max ? min.toFixed(2) : `${min.toFixed(2)}~${max.toFixed(2)}`
   }
 
-  const tableSingle = (rowName) => {
-    const row = alloc.rows.find(([l]) => l === rowName)
-    if (!row || ci <= 0) return null
-    const v = parseNumericCutoff(row[ci])
-    return v == null ? null : { min: v, max: v, median: v, text: v.toFixed(2) }
-  }
-
-  const hyeminSingleOf = (rowName) => {
-    const row = hyeminSingle.rows.find(([l]) => l === rowName)
-    if (!row || hci <= 0) return null
-    const v = parseNumericCutoff(row[hci])
-    return v == null ? null : { min: v, max: v, median: v, text: v.toFixed(2) }
+  const tableSingle = (section, colIdx, rowName) => {
+    const row = section.rows.find(([l]) => l === rowName)
+    if (!row || colIdx <= 0) return null
+    const v = parseNumericCutoff(row[colIdx])
+    return v == null ? null : v.toFixed(2)
   }
 
   return {
     changui: gridRange(main, '창의관'),
-    'changui-1': tableSingle('창의관 1인실'),
-    'b-male': gender === '남' ? gridRange(main, '대동관 · 한빛관') : null,
-    'hanbit-2': gender === '남' ? tableSingle('한빛관 2인실') : null,
+    'changui-1': tableSingle(alloc, ci, '창의관 1인실'),
+    'hanbit-2': gender === '남' ? tableSingle(alloc, ci, '한빛관 2인실') : null,
+    'hanbit-4': gender === '남' ? tableSingle(alloc, ci, '한빛관 4인실') : null,
+    daedong: gender === '남' ? tableSingle(alloc, ci, '대동관') : null,
     saebit: gender === '여' ? gridRange(main, '새빛관') : null,
     chambit: gridRange(main, '참빛관'),
-    hyemin:
-      gender === '남'
-        ? { text: '전원합격', median: null, min: null, max: null }
-        : gridRange(hyeminNurse, '간호대학'),
-    'hyemin-medicine': { text: '전원합격', median: null, min: null, max: null },
-    'hyemin-1-nursing': hyeminSingleOf('간호대학'),
-    'hyemin-1-medicine': hyeminSingleOf('의과대학'),
+    'hyemin-nursing': gender === '남' ? '전원합격' : gridRange(hyeminNurse, '간호대학'),
+    'hyemin-medicine': '전원합격',
+    'hyemin-1-nursing': tableSingle(hyeminSingle, hci, '간호대학'),
+    'hyemin-1-medicine': tableSingle(hyeminSingle, hci, '의과대학'),
   }
 }
 
-/**
- * 2025-1 공식 단과대학별 커트라인 참고값 (단과대 상세 뷰에서 비교용)
- */
-function getOfficial2025CollegeCutoffs(college, gender) {
+/** 2025-1 공식 단과대학별 커트라인 참고값 */
+function getOfficial2025College(college, gender) {
   const term = CURRENT_STUDENT_CUTOFFS.find((t) => t.term === '2025-1')
   if (!term || !college) return {}
   const result = {}
 
-  const extractGrid = (section, key) => {
+  const extractGrid = (section, keys) => {
     const si = section.sub.indexOf(gender)
     if (si < 0) return
+    let text = null
     if (college.code === 'graduate') {
       const m = section.extra?.match(new RegExp(`${gender}\\s+(\\d+(?:\\.\\d+)?)`))
-      if (m) result[key] = { text: Number(m[1]).toFixed(2), median: Number(m[1]) }
-      return
+      if (m) text = Number(m[1]).toFixed(2)
+    } else {
+      const row = section.rows.find(([l]) => sameCollege(l, college))
+      if (!row) return
+      const nums = []
+      for (let gi = 0; gi < section.groups.length; gi++) {
+        const v = parseNumericCutoff(row[1 + gi * section.sub.length + si])
+        if (v != null) nums.push(v)
+      }
+      if (!nums.length) return
+      nums.sort((a, b) => a - b)
+      text = nums.length === 1 ? nums[0].toFixed(2) : `${nums[0].toFixed(2)}~${nums[nums.length - 1].toFixed(2)}`
     }
-    const row = section.rows.find(([l]) => sameCollege(l, college))
-    if (!row) return
-    const nums = []
-    for (let gi = 0; gi < section.groups.length; gi++) {
-      const v = parseNumericCutoff(row[1 + gi * section.sub.length + si])
-      if (v != null) nums.push(v)
-    }
-    if (!nums.length) return
-    nums.sort((a, b) => a - b)
-    result[key] = {
-      min: round2(nums[0]),
-      max: round2(nums[nums.length - 1]),
-      median: quantileSorted(nums, 0.5),
-      text: nums.length === 1 ? nums[0].toFixed(2) : `${nums[0].toFixed(2)}~${nums[nums.length - 1].toFixed(2)}`,
-    }
+    if (text) keys.forEach((k) => { result[k] = text })
   }
 
   for (const s of term.sections) {
     if (s.type !== 'grid') continue
-    if (s.title.startsWith('창의관')) extractGrid(s, 'changui')
-    else if (s.title.startsWith('참빛관')) extractGrid(s, 'chambit')
-    else if (s.title.startsWith('B타입 (')) extractGrid(s, gender === '남' ? 'b-male' : 'saebit')
+    if (s.title.startsWith('창의관')) extractGrid(s, ['changui'])
+    else if (s.title.startsWith('참빛관')) extractGrid(s, ['chambit'])
+    else if (s.title.startsWith('B타입 (')) {
+      extractGrid(s, gender === '남' ? ['hanbit-2', 'hanbit-4', 'daedong'] : ['saebit'])
+    }
   }
   return result
 }
 
-function isSlotEligible(slot, collegeCode) {
-  const isLaw = collegeCode === 'law'
-  const isMedical = collegeCode === 'medicine' || collegeCode === 'nursing'
-  if (slot.medicalOnly) return isMedical
-  if (isLaw) return slot.allowLaw
-  return true
-}
-
-function confidenceOf(n) {
-  if (n >= RELIABLE_COLLEGE_SAMPLE) return 'high'
-  if (n >= MIN_COLLEGE_SAMPLE) return 'medium'
-  return 'low'
+function resolveOfficialRef(dorm, collegeCode, ref2025, ref2026) {
+  if (ref2025[dorm.officialKey]) return `2025-1 단대 ${ref2025[dorm.officialKey]}`
+  if (dorm.id === 'hyemin_2') {
+    const key = collegeCode === 'medicine' ? 'hyemin-medicine' : 'hyemin-nursing'
+    return ref2026[key] ? `2026-1 공식 ${ref2026[key]}` : null
+  }
+  if (dorm.id === 'hyemin_1') {
+    const key = collegeCode === 'medicine' ? 'hyemin-1-medicine' : 'hyemin-1-nursing'
+    return ref2026[key] ? `2026-1 공식 ${ref2026[key]}` : null
+  }
+  return ref2026[dorm.officialKey] ? `2026-1 공식 ${ref2026[dorm.officialKey]}` : null
 }
 
 /**
- * 첫 계산 표본(admin_first_scores) + 공식 TO + 2026 선발 규칙으로
- * (1) 호관별 전체 통합 합격선과 (2) 단과대학별 × 호관별 추정 합격선을 계산한다.
+ * 실제 첫 계산 점수들을 높은 순으로 줄세워, 인기 호관부터 TO 비중대로 순차 배치한다.
+ * 보정·보간 없이 실제 줄세운 등수의 점수를 그대로 합격선으로 출력한다.
  */
-export function inferCutoffs(items, { gender = '남', competitionRatio = 1.5 } = {}) {
-  const slots = getInferenceSlots(gender)
-  const official2026 = getOfficial2026Summary(gender)
+function placeScores(scoreSummary, { gender, collegeCode, placeRatio, ref2025, ref2026 }) {
+  const dorms = getPlacementDorms(gender, collegeCode)
+  const { n, desc } = scoreSummary
 
-  // 성별 일치 & 전주캠퍼스(특성화캠퍼스 제외) 유효 표본만 추출
-  const genderItems = items.filter((i) => i.gender === gender && Number.isFinite(i.convertedScore))
-  const specialItems = []
-  const jeonjuItems = []
-
-  for (const item of genderItems) {
-    const col = findCollege(item.collegeCode)
-    if (col?.specialCampus) specialItems.push(item)
-    else jeonjuItems.push(item)
+  if (!n) {
+    return {
+      placedTotal: 0,
+      unplaced: null,
+      placements: dorms.map((d) => ({
+        ...d,
+        startRank: null,
+        endRank: null,
+        count: 0,
+        cutoff: null,
+        topScore: null,
+        officialRef: resolveOfficialRef(d, collegeCode, ref2025, ref2026),
+      })),
+    }
   }
 
-  const medicalItems = jeonjuItems.filter((i) => i.collegeCode === 'medicine' || i.collegeCode === 'nursing')
-  const generalSummary = summarize(jeonjuItems.map((i) => i.convertedScore))
-  const medicalSummary = summarize(medicalItems.map((i) => i.convertedScore))
+  const placedTotal = Math.min(n, Math.max(1, Math.round(n * placeRatio)))
+  let prevEnd = 0
 
-  const totalGeneralTo = slots.filter((s) => s.countsInTotal).reduce((sum, s) => sum + s.to, 0)
-  const ratio = Math.max(1.05, Number(competitionRatio) || 1.5)
-
-  // 1) 호관별 목표 백분위(TO 누적 비중 / 경쟁률) 및 전체 통합 추정 컷
-  const dormResults = slots.map((slot) => {
-    const isMed = slot.pool === 'medical'
-    const poolSummary = isMed ? medicalSummary : generalSummary
-
-    // 일반관: 누적 TO 비중 / 경쟁률 → 상위 passShare% 가 합격
-    // 혜민관(의·간호): 의과·간호 전용 풀 (경쟁률이 일반관보다 낮은 구조 반영: ratio * 0.85, 최소 1.05)
-    const medPoolTotal = slot.poolTotalTo || slot.to
-    const passShare = isMed
-      ? clamp(slot.cumTo / (medPoolTotal * Math.max(1.05, ratio * 0.85)), 0.01, 0.95)
-      : clamp(slot.cumTo / (totalGeneralTo * ratio), 0.01, 0.95)
-    const targetPercentile = clamp(1 - passShare, 0.05, 0.99)
-
-    const minSample = isMed ? MIN_COLLEGE_SAMPLE : MIN_OVERALL_SAMPLE
-    const valid = poolSummary.n >= minSample
-    const estimated = valid ? quantileSorted(poolSummary.sorted, targetPercentile) : null
-
-    const official = official2026[slot.officialKey] ?? null
-    const delta = estimated != null && official?.median != null ? round2(estimated - official.median) : null
-    const samplePassRate =
-      estimated != null && poolSummary.n > 0
-        ? Math.round((poolSummary.sorted.filter((v) => v >= estimated).length / poolSummary.n) * 100)
-        : null
+  const placements = dorms.map((d, idx) => {
+    const rawEnd = idx === dorms.length - 1 ? placedTotal : Math.round(placedTotal * d.cumShare)
+    const endRank = Math.min(placedTotal, Math.max(prevEnd, rawEnd))
+    const count = endRank - prevEnd
+    const startRank = count > 0 ? prevEnd + 1 : null
+    const cutoff = count > 0 ? round2(desc[endRank - 1]) : null
+    const topScore = count > 0 ? round2(desc[startRank - 1]) : null
+    prevEnd = endRank
 
     return {
-      ...slot,
-      passSharePct: Math.round(passShare * 100),
-      targetPercentile,
-      sampleN: poolSummary.n,
-      valid,
-      estimated,
-      official,
-      delta,
-      samplePassRate,
+      ...d,
+      startRank,
+      endRank: count > 0 ? endRank : null,
+      count,
+      cutoff,
+      topScore,
+      officialRef: resolveOfficialRef(d, collegeCode, ref2025, ref2026),
     }
   })
 
-  const dormById = new Map(dormResults.map((d) => [d.id, d]))
+  const unplacedCount = n - placedTotal
+  const unplaced =
+    unplacedCount > 0
+      ? {
+          count: unplacedCount,
+          startRank: placedTotal + 1,
+          endRank: n,
+          topScore: round2(desc[placedTotal]),
+          minScore: round2(desc[n - 1]),
+        }
+      : null
 
-  // 2) 단과대학별 그룹화 및 단과대 × 호관 추정 합격선 (전체 단과대학 포함)
-  const byCollegeMap = new Map()
+  return { placedTotal, unplaced, placements }
+}
+
+/**
+ * 첫 계산 데이터(admin_first_scores)를 단과대학 · 성별별로 줄세워 호관별 배치 합격선을 계산한다.
+ */
+export function buildRankedPlacements(items, { gender = '남', placeRatio = 1 } = {}) {
+  const ratio = Math.min(1, Math.max(0.1, Number(placeRatio) || 1))
+  const ref2026 = getOfficial2026(gender)
+  const genderItems = items.filter((i) => i.gender === gender && Number.isFinite(i.convertedScore))
+
+  const byCollege = new Map()
+  const jeonjuGeneralItems = []
+
   for (const item of genderItems) {
-    const list = byCollegeMap.get(item.collegeCode) ?? []
+    const list = byCollege.get(item.collegeCode) ?? []
     list.push(item)
-    byCollegeMap.set(item.collegeCode, list)
+    byCollege.set(item.collegeCode, list)
+
+    const col = findCollege(item.collegeCode)
+    if (!col?.specialCampus) jeonjuGeneralItems.push(item)
   }
 
-  const allCodes = new Set([...COLLEGES_SORTED.map((c) => c.code), ...byCollegeMap.keys()])
+  const allCodes = new Set([...COLLEGES_SORTED.map((c) => c.code), ...byCollege.keys()])
 
   const colleges = [...allCodes]
     .map((code) => {
-      const list = byCollegeMap.get(code) ?? []
+      const list = byCollege.get(code) ?? []
       const college = findCollege(code)
       const name = college?.name ?? code
       const specialCampus = Boolean(college?.specialCampus)
-      const scoreStats = summarize(list.map((i) => i.convertedScore))
-      const gpaStats = summarize(list.map((i) => i.gpa))
-      const confidence = confidenceOf(scoreStats.n)
-      const valid = !specialCampus && confidence !== 'low'
-      const weight = scoreStats.n / (scoreStats.n + SHRINKAGE_K)
-      const ref2025 = specialCampus ? {} : getOfficial2025CollegeCutoffs(college, gender)
-
-      const estimates = {}
-      for (const slot of dormResults) {
-        if (specialCampus || !isSlotEligible(slot, code)) {
-          estimates[slot.id] = { eligible: false, estimated: null, passCount: null, overallPassRate: null, ref2025: null, ref2026: null }
-          continue
-        }
-
-        // 호관별 공식 2026-1 참고값 (의과/간호 혜민관 개별 매핑 포함)
-        let ref2026 = official2026[slot.officialKey] ?? null
-        if (slot.id === 'hyemin' && code === 'medicine') ref2026 = official2026['hyemin-medicine'] ?? ref2026
-        if (slot.id === 'hyemin_1') {
-          ref2026 = code === 'medicine' ? official2026['hyemin-1-medicine'] : official2026['hyemin-1-nursing']
-        }
-
-        const overallEst = dormById.get(slot.id)?.estimated ?? null
-        const overallPassRate =
-          valid && overallEst != null
-            ? Math.round((scoreStats.sorted.filter((v) => v >= overallEst).length / scoreStats.n) * 100)
-            : null
-
-        if (!valid) {
-          estimates[slot.id] = {
-            eligible: true,
-            estimated: null,
-            rawEstimated: null,
-            passCount: null,
-            overallPassRate: null,
-            ref2025: ref2025[slot.officialKey] ?? null,
-            ref2026,
-          }
-          continue
-        }
-
-        // 단과대 내 표본 백분위 + 전체 분포 경험베이즈 보정 (소표본 극단치 완화)
-        const rawQ = quantileSorted(scoreStats.sorted, slot.targetPercentile)
-        const blended = overallEst != null ? round2(weight * rawQ + (1 - weight) * overallEst) : rawQ
-        const passCount = scoreStats.sorted.filter((v) => v >= blended).length
-
-        estimates[slot.id] = {
-          eligible: true,
-          estimated: blended,
-          rawEstimated: rawQ,
-          passCount,
-          overallPassRate,
-          deltaFromOverall: overallEst != null ? round2(blended - overallEst) : null,
-          ref2025: ref2025[slot.officialKey] ?? null,
-          ref2026,
-        }
-      }
+      const score = summarizeDesc(list.map((i) => i.convertedScore))
+      const gpa = summarizeDesc(list.map((i) => i.gpa))
+      const ref2025 = specialCampus ? {} : getOfficial2025College(college, gender)
+      const placed = specialCampus
+        ? { placedTotal: 0, unplaced: null, placements: [] }
+        : placeScores(score, { gender, collegeCode: code, placeRatio: ratio, ref2025, ref2026 })
 
       return {
         code,
         name,
         specialCampus,
-        n: scoreStats.n,
-        confidence,
-        valid,
-        score: scoreStats,
-        gpa: gpaStats,
-        estimates,
+        n: score.n,
+        score,
+        gpa,
+        ...placed,
       }
     })
-    .sort((a, b) => Number(a.specialCampus) - Number(b.specialCampus) || Number(b.valid) - Number(a.valid) || b.n - a.n || koCompare(a.name, b.name))
+    .sort((a, b) => Number(a.specialCampus) - Number(b.specialCampus) || b.n - a.n || koCompare(a.name, b.name))
+
+  // 전주캠퍼스 전체 통합 줄세우기
+  const overallScore = summarizeDesc(jeonjuGeneralItems.map((i) => i.convertedScore))
+  const overallGpa = summarizeDesc(jeonjuGeneralItems.map((i) => i.gpa))
+  const overallPlaced = placeScores(overallScore, {
+    gender,
+    collegeCode: '',
+    placeRatio: ratio,
+    ref2025: {},
+    ref2026,
+  })
+
+  const overall = {
+    code: ALL_COLLEGES_CODE,
+    name: '전체 단과대학 (전주)',
+    specialCampus: false,
+    n: overallScore.n,
+    score: overallScore,
+    gpa: overallGpa,
+    ...overallPlaced,
+  }
 
   const activeColleges = colleges.filter((c) => !c.specialCampus && c.n > 0)
-  const validCollegesCount = colleges.filter((c) => c.valid).length
 
   return {
     gender,
-    competitionRatio: ratio,
-    totalGenderSamples: genderItems.length,
-    validSamples: jeonjuItems.length,
-    excludedSpecialCampus: specialItems.length,
-    totalGeneralTo,
-    overall: generalSummary,
-    dorms: dormResults,
+    placeRatio: ratio,
+    overall,
     colleges,
     activeColleges,
-    validCollegesCount,
+    generalDorms: getPlacementDorms(gender, ''),
   }
 }
