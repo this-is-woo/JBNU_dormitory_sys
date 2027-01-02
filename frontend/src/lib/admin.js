@@ -108,6 +108,7 @@ export async function fetchFirstScores({ days = null, gender = null } = {}) {
       createdAt: i.created_at,
       collegeCode: i.college_code,
       gender: i.gender ?? null,
+      grade: i.grade ?? null,
       gpa: numOrNull(i.gpa),
       distanceScore: numOrNull(i.distance_score),
       convertedScore: numOrNull(i.converted_score),

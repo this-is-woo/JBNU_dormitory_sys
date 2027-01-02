@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { IconAlert, IconChevronRight } from '../components/common/Icons.jsx'
 import CutoffBoard from '../components/predict/CutoffBoard.jsx'
 import { FormulaDisplay } from '../components/predict/ScoreFormula.jsx'
-import ScoreInputTable from '../components/predict/ScoreInputTable.jsx'
+import ScoreInputTable, { GRADES } from '../components/predict/ScoreInputTable.jsx'
 import { findCollege } from '../data/colleges.js'
 import { useRegions } from '../hooks/useRegions.js'
 import { calcScoreBreakdown, parseGpa, parsePoint } from '../lib/score.js'
@@ -12,6 +12,7 @@ import './PredictPage.css'
 const INITIAL_FORM = {
   collegeCode: '',
   gender: '',
+  grade: '',
   gpa: '',
   merit: '',
   demerit: '',
@@ -21,6 +22,7 @@ const INITIAL_FORM = {
 const SAVED_KEY = 'jbnu-dorm:score-profile'
 // 입력을 멈추고 이만큼 지나면 환산점수를 기록한다 (타이핑 중간값은 기록하지 않음)
 const RECORD_DELAY_MS = 1500
+const VALID_GRADES = new Set(GRADES)
 
 function loadSavedForm() {
   try {
@@ -30,6 +32,7 @@ function loadSavedForm() {
       ...INITIAL_FORM,
       collegeCode: typeof raw.collegeCode === 'string' ? raw.collegeCode : '',
       gender: raw.gender === '남' || raw.gender === '여' ? raw.gender : '',
+      grade: VALID_GRADES.has(raw.grade) ? raw.grade : '',
       sidoCode: typeof raw.sidoCode === 'string' ? raw.sidoCode : '',
       sigunguCode: typeof raw.sigunguCode === 'string' ? raw.sigunguCode : '',
     }
@@ -38,12 +41,12 @@ function loadSavedForm() {
   }
 }
 
-function saveProfile({ collegeCode, gender, sidoCode, sigunguCode }) {
+function saveProfile({ collegeCode, gender, grade, sidoCode, sigunguCode }) {
   try {
-    if (!collegeCode && !gender && !sidoCode && !sigunguCode) {
+    if (!collegeCode && !gender && !grade && !sidoCode && !sigunguCode) {
       localStorage.removeItem(SAVED_KEY)
     } else {
-      localStorage.setItem(SAVED_KEY, JSON.stringify({ collegeCode, gender, sidoCode, sigunguCode }))
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ collegeCode, gender, grade, sidoCode, sigunguCode }))
     }
   } catch {
     // 저장소를 못 쓰면 무시
@@ -83,19 +86,20 @@ export default function PredictPage() {
   const breakdown =
     gpa !== null && sigungu ? calcScoreBreakdown({ gpa, merit, demerit, distanceScore: sigungu.distanceScore }) : null
 
-  // 단과대학·성별·학점·주소지(시/군/구)가 모두 정해져 점수가 나오면 잠시 뒤 익명으로 기록.
+  // 단과대학·성별·(학년)·학점·주소지(시/군/구)가 정해져 점수가 나오면 잠시 뒤 익명으로 기록.
   const recordKey =
     college && form.gender && breakdown
-      ? [college.code, form.gender, gpa, breakdown.distanceScore, breakdown.convertedScore].join('|')
+      ? [college.code, form.gender, form.grade || '', gpa, breakdown.distanceScore, breakdown.convertedScore].join('|')
       : null
   useEffect(() => {
     if (!recordKey) return
-    const [collegeCode, gender, g, distanceScore, convertedScore] = recordKey.split('|')
+    const [collegeCode, gender, grade, g, distanceScore, convertedScore] = recordKey.split('|')
     const timer = setTimeout(
       () =>
         recordScore({
           collegeCode,
           gender,
+          grade: grade || null,
           gpa: Number(g),
           distanceScore: Number(distanceScore),
           convertedScore: Number(convertedScore),
@@ -170,6 +174,7 @@ export default function PredictPage() {
           <CutoffBoard
             collegeCode={form.collegeCode}
             gender={form.gender}
+            grade={form.grade}
             convertedScore={breakdown?.convertedScore ?? null}
             distanceKm={sigungu?.km ?? null}
           />

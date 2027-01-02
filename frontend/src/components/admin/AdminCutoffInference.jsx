@@ -19,6 +19,14 @@ const PERIODS = [
 ]
 
 const GENDERS = ['남', '여']
+const GRADES = [
+  { value: '', label: '전체 학년' },
+  { value: '1학년', label: '1학년' },
+  { value: '2학년', label: '2학년' },
+  { value: '3학년', label: '3학년' },
+  { value: '4학년', label: '4학년' },
+  { value: '대학원', label: '대학원' },
+]
 
 const formatScore = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—')
 const formatRankRange = (start, end) => (start === end ? `${start}등` : `${start}~${end}등`)
@@ -167,6 +175,7 @@ function AllCollegesOverview({ result, activeCode, onPick }) {
 /** 첫 계산 데이터를 높은 점수순으로 줄세워 인기 호관부터 TO 비중대로 배치한 합격선 */
 export default function AdminCutoffInference() {
   const [gender, setGender] = useState('남')
+  const [grade, setGrade] = useState('')
   const [collegeCode, setCollegeCode] = useState('')
   const [days, setDays] = useState('')
   const [placeRatio, setPlaceRatio] = useState('1')
@@ -186,8 +195,8 @@ export default function AdminCutoffInference() {
 
   const result = useMemo(() => {
     if (state.status !== 'ready') return null
-    return buildRankedPlacements(state.data.items, { gender: state.gender, placeRatio: Number(placeRatio) })
-  }, [state, placeRatio])
+    return buildRankedPlacements(state.data.items, { gender: state.gender, grade, placeRatio: Number(placeRatio) })
+  }, [state, grade, placeRatio])
 
   const defaultCode = useMemo(() => {
     if (!result) return ''
@@ -280,6 +289,13 @@ export default function AdminCutoffInference() {
         </div>
 
         <div className="adm-selects">
+          <select className="select adm-select" aria-label="학년" value={grade} onChange={(e) => setGrade(e.target.value)}>
+            {GRADES.map((g) => (
+              <option key={g.value} value={g.value}>
+                {g.label}
+              </option>
+            ))}
+          </select>
           <select
             className="select adm-select"
             aria-label="배치 비율"
@@ -314,7 +330,7 @@ export default function AdminCutoffInference() {
         <div className={`adm-stack${state.loading ? ' is-loading' : ''}`}>
           <div className="adm-stats-row is-three">
             <StatTile
-              label={`${selected.name} · ${result.gender}`}
+              label={`${selected.name} · ${result.gender}${result.grade ? ` · ${result.grade}` : ''}`}
               value={`${formatCount(selected.n)}명`}
               sub={
                 selected.specialCampus
@@ -365,7 +381,7 @@ export default function AdminCutoffInference() {
                   )}
                 </div>
                 <p className="adm-hint">
-                  높은 점수부터 인기 호관 순으로 TO 비중대로 배치 · 각 호관의 마지막 등수 점수
+                  공식 전체 TO 비중 기준 단순 줄세우기 (참고용) · 각 호관의 마지막 등수 점수
                 </p>
               </div>
 
@@ -376,11 +392,11 @@ export default function AdminCutoffInference() {
                       <div className="adm-infer-item-head">
                         <strong>{p.name}</strong>
                         <span className="adm-infer-type">
-                          {p.type}타입 · TO {p.sharePct}%
+                          {p.type}타입 · 비중 {p.sharePct}%
                         </span>
                       </div>
                       <p className="adm-infer-item-sub">
-                        <span>재학생 TO 약 {formatCount(p.to)}명</span>
+                        <span>전체 TO 약 {formatCount(p.to)}명</span>
                         {p.officialRef && <span>{p.officialRef}</span>}
                       </p>
                     </div>

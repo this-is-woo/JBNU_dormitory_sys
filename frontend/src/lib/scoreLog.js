@@ -1,14 +1,14 @@
 import { isSupabaseConfigured } from '../config.js'
 import { uid } from './uid.js'
 
-// 환산점수 계산 기록 (supabase/migrations/20260929000000_score_submissions.sql, 성별은 20261012000000)
-// 단과대학·성별·학점·거리점수·환산점수만 익명으로 저장한다. 같은 값은 탭을 닫기 전까지 한 번만 보낸다.
+// 환산점수 계산 기록 (supabase/migrations/20260929000000_score_submissions.sql, 성별 20261012, 학년 20270102)
+// 단과대학·성별·학년·학점·거리점수·환산점수만 익명으로 저장한다. 같은 값은 탭을 닫기 전까지 한 번만 보낸다.
 // Supabase 미연결(데모)일 때는 관리자 페이지에서 확인할 수 있게 이 브라우저에만 남긴다.
 const SENT_KEY = 'jbnu-dorm:score-submissions-sent'
 export const LOCAL_SCORES_KEY = 'jbnu-dorm:score-submissions'
 const LOCAL_LIMIT = 500
-// 성별 열을 만드는 마이그레이션보다 화면이 먼저 배포된 경우: 열이 없거나(PGRST204) 쓸 권한이 없다(42501)
-const WITHOUT_GENDER_CODES = new Set(['PGRST204', '42501'])
+// 새 열(grade/gender) 마이그레이션보다 화면이 먼저 배포된 경우: 열이 없거나(PGRST204) 쓸 권한이 없다(42501)
+const MISSING_COLUMN_CODES = new Set(['PGRST204', '42501'])
 
 function readSent() {
   try {
@@ -48,21 +48,35 @@ function saveLocally(row) {
 
 /**
  * 계산된 환산점수를 기록한다. 실패해도 화면에는 영향을 주지 않는다.
- * @param {{ collegeCode: string, gender: '남'|'여', gpa: number, distanceScore: number, convertedScore: number }} score
+ * @param {{ collegeCode: string, gender: '남'|'여', grade?: string|null, gpa: number, distanceScore: number, convertedScore: number }} score
  */
-export async function recordScore({ collegeCode, gender, gpa, distanceScore, convertedScore }) {
-  const key = [collegeCode, gender, gpa, distanceScore, convertedScore].join('|')
+export async function recordScore({ collegeCode, gender, grade = null, gpa, distanceScore, convertedScore }) {
+  const key = [collegeCode, gender, grade ?? '', gpa, distanceScore, convertedScore].join('|')
   const sent = readSent()
   if (sent.has(key)) return
   markSent(sent, key)
-  const row = { college_code: collegeCode, gender, gpa, distance_score: distanceScore, converted_score: convertedScore }
-  if (!isSupabaseConfigured) return saveLocally(row)
+  const row = {
+    college_code: collegeCode,
+    gender,
+    ...(grade ? { grade } : {}),
+    gpa,
+    distance_score: distanceScore,
+    converted_score: convertedScore,
+  }
+  if (!isSupabaseConfigured) return saveLocally({ grade: grade ?? null, ...row })
   try {
     const { supabase } = await import('./supabase.js')
     const insert = (values) => supabase.from('score_submissions').insert(values)
     let { error } = await insert(row)
-    if (error && WITHOUT_GENDER_CODES.has(error.code)) {
-      const { gender: _omit, ...withoutGender } = row
+    if (error && MISSING_COLUMN_CODES.has(error.code) && 'grade' in row) {
+      const { grade: _omitGrade, ...withoutGrade } = row
+      error = (await insert(withoutGrade)).error
+      if (error && MISSING_COLUMN_CODES.has(error.code)) {
+        const { gender: _omitGender, ...base } = withoutGrade
+        error = (await insert(base)).error
+      }
+    } else if (error && MISSING_COLUMN_CODES.has(error.code)) {
+      const { gender: _omitGender, ...withoutGender } = row
       error = (await insert(withoutGender)).error
     }
     if (error) throw error

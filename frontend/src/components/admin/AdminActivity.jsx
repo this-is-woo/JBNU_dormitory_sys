@@ -87,7 +87,7 @@ export default function AdminActivity() {
               <tr>
                 <th scope="col">시각</th>
                 <th scope="col">단과대학</th>
-                <th scope="col">성별</th>
+                <th scope="col">성별 · 학년</th>
                 <th scope="col" className="is-num">학점</th>
                 <th scope="col" className="is-num">거리</th>
                 <th scope="col" className="is-num">환산점수</th>
@@ -99,7 +99,7 @@ export default function AdminActivity() {
                 <tr key={item.id}>
                   <td className="tabular">{formatKst(item.created_at)}</td>
                   <td>{collegeName(item.college_code) || item.college_code}</td>
-                  <td>{item.gender ?? '—'}</td>
+                  <td>{[item.gender, item.grade].filter(Boolean).join(' · ') || '—'}</td>
                   <td className="is-num tabular">{Number(item.gpa).toFixed(2)}</td>
                   <td className="is-num tabular">{Number(item.distance_score).toFixed(2)}</td>
                   <td className="is-num tabular">{Number(item.converted_score).toFixed(2)}</td>

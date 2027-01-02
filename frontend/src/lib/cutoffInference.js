@@ -38,8 +38,8 @@ function parseNumericCutoff(raw) {
   return m ? Number(m[1]) : null
 }
 
-/** 2026-1 공식 커트라인 참고값 */
-function getOfficial2026(gender) {
+/** 2026-1 공식 커트라인 참고값 (grade 지정 시 해당 학년 값 우선) */
+function getOfficial2026(gender, grade = '') {
   const term = CURRENT_STUDENT_CUTOFFS.find((t) => t.term === '2026-1')
   if (!term) return {}
   const main = term.sections[0]
@@ -54,6 +54,15 @@ function getOfficial2026(gender) {
   const gridRange = (section, rowName) => {
     const row = section.rows.find(([l]) => l === rowName)
     if (!row || si < 0) return null
+    if (grade) {
+      const gi = section.groups.indexOf(grade)
+      if (gi >= 0) {
+        const raw = row[1 + gi * section.sub.length + si]
+        if (raw === '전원합격') return '전원합격'
+        const v = parseNumericCutoff(raw)
+        if (v != null) return v.toFixed(2)
+      }
+    }
     const nums = []
     let allPass = false
     for (let gi = 0; gi < section.groups.length; gi++) {
@@ -206,12 +215,14 @@ function placeScores(scoreSummary, { gender, collegeCode, placeRatio, ref2025, r
 }
 
 /**
- * 첫 계산 데이터(admin_first_scores)를 단과대학 · 성별별로 줄세워 호관별 배치 합격선을 계산한다.
+ * 첫 계산 데이터(admin_first_scores)를 단과대학 · 성별 · (학년)별로 줄세워 호관별 배치 합격선을 계산한다.
  */
-export function buildRankedPlacements(items, { gender = '남', placeRatio = 1 } = {}) {
+export function buildRankedPlacements(items, { gender = '남', grade = '', placeRatio = 1 } = {}) {
   const ratio = Math.min(1, Math.max(0.1, Number(placeRatio) || 1))
-  const ref2026 = getOfficial2026(gender)
-  const genderItems = items.filter((i) => i.gender === gender && Number.isFinite(i.convertedScore))
+  const ref2026 = getOfficial2026(gender, grade)
+  const genderItems = items.filter(
+    (i) => i.gender === gender && Number.isFinite(i.convertedScore) && (!grade || i.grade === grade),
+  )
 
   const byCollege = new Map()
   const jeonjuGeneralItems = []
@@ -277,6 +288,7 @@ export function buildRankedPlacements(items, { gender = '남', placeRatio = 1 } 
 
   return {
     gender,
+    grade,
     placeRatio: ratio,
     overall,
     colleges,

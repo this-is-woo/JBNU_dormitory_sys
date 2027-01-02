@@ -1,96 +1,99 @@
-.table-card {
+.score-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 188px;
   background: var(--c-bg);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-lg);
 }
 
-.score-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
+.score-fields {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 20px;
 }
 
-.score-table .col-college {
-  width: 15%;
+.score-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.score-table .col-gender {
-  width: 11%;
+/* 데스크톱 2줄 균형 배치:
+   1줄: 단과대학(5) · 성별(2) · 학년(2) · 직전학기 학점(3) = 12
+   2줄: 주소지(8) · 상점(2) · 벌점(2) = 12 */
+.score-field.is-college {
+  grid-column: span 5;
 }
 
-.score-table .col-gpa {
-  width: 13%;
+.score-field.is-gender,
+.score-field.is-grade {
+  grid-column: span 2;
 }
 
-.score-table .col-point {
-  width: 8%;
+.score-field.is-gpa {
+  grid-column: span 3;
 }
 
-.score-table .col-score {
-  width: 13%;
+.score-field.is-region {
+  grid-column: span 8;
 }
 
-.score-table thead th {
-  padding: 14px 12px 10px;
-  border-bottom: 1px solid var(--c-border);
-  text-align: left;
+.score-field.is-merit,
+.score-field.is-demerit {
+  grid-column: span 2;
+}
+
+.score-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin-bottom: 6px;
   font-size: 13px;
   font-weight: 600;
   color: var(--c-text-3);
 }
 
 .label-hint {
-  margin-left: 4px;
   font-size: 12px;
   font-weight: 400;
   opacity: 0.75;
 }
 
-.mobile-label {
-  display: none;
-}
-
-.score-table thead th:first-child {
-  border-top-left-radius: calc(var(--radius-lg) - 1px);
-}
-
-.score-table thead th:last-child {
-  border-top-right-radius: calc(var(--radius-lg) - 1px);
-}
-
-.score-table tbody td {
-  padding: 16px 12px;
-  vertical-align: top;
-}
-
-.score-table .is-result {
-  text-align: center;
+.score-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px 16px;
   border-left: 1px solid var(--c-border);
-}
-
-.score-table thead .is-result {
-  vertical-align: middle;
-  color: var(--c-primary-text);
-}
-
-.score-table tbody .is-result {
+  border-radius: 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0;
   background: color-mix(in srgb, var(--c-primary) 6%, var(--c-bg));
+  text-align: center;
 }
 
-.score-output {
-  display: block;
-  font-family: var(--font-serif);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 44px;
-  letter-spacing: -0.02em;
+.score-result-label {
+  font-size: 13px;
+  font-weight: 600;
   color: var(--c-primary-text);
 }
 
 .score-result-wrap {
   display: grid;
-  gap: 2px;
+  gap: 4px;
+  justify-items: center;
+}
+
+.score-output {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--c-primary-text);
 }
 
 .score-sub {
@@ -98,10 +101,6 @@
   font-size: 12px;
   color: var(--c-text-3);
   white-space: nowrap;
-}
-
-.score-table tbody tr:last-child td:last-child {
-  border-bottom-right-radius: calc(var(--radius-lg) - 1px);
 }
 
 .field-warning {
@@ -140,7 +139,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--c-text-3);
 }
@@ -158,93 +157,52 @@
   color: var(--c-warning);
 }
 
-/* 태블릿 이하: 표 대신 2열 입력 폼 (짧은 칸은 둘씩 나란히: 성별·학점, 상점·벌점) */
-@media (max-width: 960px) {
-  .score-table,
-  .score-table tbody {
-    display: block;
-    width: 100%;
+/* 태블릿 · 모바일: 깔끔한 2열 입력 폼 (단과대학 → 성별·학년 → 학점 → 주소지 → 상점·벌점 → 환산점수) */
+@media (max-width: 860px) {
+  .score-card {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .score-table colgroup {
-    display: none;
-  }
-
-  .score-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .score-table tr {
-    display: grid;
+  .score-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 12px;
-    padding: 18px;
+    padding: 18px 18px 16px;
   }
 
-  .score-table tbody td {
-    display: block;
-    min-width: 0;
-    padding: 0;
-  }
-
-  .score-table tbody td[data-label='단과대학'],
-  .score-table tbody td[data-label='주소지'],
-  .score-table tbody .is-result {
+  .score-field.is-college,
+  .score-field.is-gpa,
+  .score-field.is-region {
     grid-column: 1 / -1;
   }
 
-  .score-table tbody td::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--c-text-3);
+  .score-field.is-gender,
+  .score-field.is-grade,
+  .score-field.is-merit,
+  .score-field.is-demerit {
+    grid-column: span 1;
   }
 
-  .score-table tbody td.has-mobile-label::before {
-    display: none;
-  }
-
-  .mobile-label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 6px;
-    margin-bottom: 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--c-text-3);
-  }
-
-  .mobile-label .label-hint {
-    margin-left: 0;
-  }
-
-  /* 환산점수: 입력 칸 아래 구분선 + 한 줄 */
-  .score-table tbody .is-result {
-    display: flex;
-    flex-wrap: wrap;
+  .score-result {
+    flex-direction: row;
     align-items: baseline;
     justify-content: space-between;
     gap: 10px;
-    padding-top: 14px;
+    padding: 14px 18px 18px;
     border-top: 1px solid var(--c-border);
     border-left: 0;
     background: none;
     text-align: left;
   }
 
-  .score-table tbody .is-result::before {
-    margin: 0;
+  .score-result-label {
     color: var(--c-text);
   }
 
   .score-result-wrap {
     justify-items: end;
+  }
+
+  .score-output {
+    font-size: 30px;
   }
 }

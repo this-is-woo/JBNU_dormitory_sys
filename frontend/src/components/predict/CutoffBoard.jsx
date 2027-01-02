@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CURRENT_STUDENT_CUTOFFS, CUTOFF_SOURCE, FRESHMAN_CUTOFFS } from '../../data/cutoffs.js'
 import { buildCutoffCards, sameCollege } from '../../lib/cutoffMatch.js'
 import { formatScore } from '../../lib/score.js'
@@ -161,14 +161,19 @@ function DormCompareRow({ item }) {
  * 커트라인: 입력한 성별 · 단과대학 · 환산점수(신입생은 거리) 기준으로 지원 가능한 호관만
  * 커트라인과 나란히 비교해 보여 준다. 원본 전체 표는 하단 접이식으로 제공.
  */
-export default function CutoffBoard({ collegeCode = '', gender = '', convertedScore = null, distanceKm = null }) {
+export default function CutoffBoard({ collegeCode = '', gender = '', grade: formGrade = '', convertedScore = null, distanceKm = null }) {
   const [kind, setKind] = useState('current')
-  const [grade, setGrade] = useState('1학년')
+  const [grade, setGrade] = useState(formGrade || '1학년')
   const terms = DATA[kind]
   const [termByKind, setTermByKind] = useState({ current: terms[0].term, freshman: FRESHMAN_CUTOFFS[0].term })
   const term = terms.find((t) => t.term === termByKind[kind]) ?? terms[0]
 
-  const isGraduate = collegeCode === 'graduate'
+  // 위 계산 폼에서 학년을 고르면 커트라인 비교도 자동으로 그 학년에 맞춘다
+  useEffect(() => {
+    if (formGrade) setGrade(formGrade)
+  }, [formGrade])
+
+  const isGraduate = collegeCode === 'graduate' || collegeCode === 'law'
   const effectiveGrade = isGraduate ? '대학원' : grade
   const result = buildCutoffCards(kind, term, {
     collegeCode,
