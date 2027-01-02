@@ -107,7 +107,8 @@
 /* ── 통계 서브 세그먼트 ── */
 .adm-seg {
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 2px;
   width: fit-content;
   padding: 3px;
@@ -116,7 +117,7 @@
 }
 
 .adm-seg button {
-  min-width: 104px;
+  min-width: 96px;
   height: 34px;
   padding: 0 14px;
   border: 0;
@@ -124,9 +125,17 @@
   background: none;
   font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
   color: var(--c-text-3);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.adm-seg.is-compact button {
+  min-width: 68px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 .adm-seg button.is-selected {
@@ -787,6 +796,253 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── 합격선 추론 ── */
+.adm-infer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adm-infer-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.adm-infer-card.is-muted {
+  opacity: 0.65;
+}
+
+.adm-infer-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adm-infer-card-head strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.adm-infer-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.adm-infer-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.adm-infer-score {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--c-text);
+}
+
+.adm-infer-lack {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.adm-infer-delta {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.adm-infer-delta.is-up {
+  color: var(--c-warning);
+}
+
+.adm-infer-delta.is-down {
+  color: var(--c-success, var(--c-primary));
+}
+
+.adm-infer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--c-border);
+  font-size: 12px;
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.adm-infer-table .is-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--c-bg);
+}
+
+.adm-infer-table thead .is-sticky {
+  background: var(--c-surface);
+}
+
+.adm-infer-row {
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.adm-infer-row:hover > * {
+  background: var(--c-surface);
+}
+
+.adm-infer-row.is-selected > * {
+  background: var(--c-surface-2);
+}
+
+.adm-infer-row.is-medium > td {
+  color: var(--c-text-2);
+}
+
+.adm-infer-row.is-low > * {
+  color: var(--c-text-3);
+}
+
+.adm-infer-row-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-infer-row-btn:focus-visible {
+  outline: 2px solid var(--c-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.adm-infer-tag {
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--c-surface-2);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-text-3);
+}
+
+.adm-infer-detail {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.adm-infer-detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.adm-infer-detail-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-infer-detail-head h4 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.adm-infer-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+}
+
+.adm-infer-badge.is-high {
+  background: var(--c-primary-soft, var(--c-surface-2));
+  color: var(--c-primary);
+}
+
+.adm-infer-badge.is-medium {
+  background: var(--c-warning-soft, var(--c-surface-2));
+  color: var(--c-warning);
+}
+
+.adm-infer-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--c-bg);
+  border: 1px solid var(--c-border);
+}
+
+.adm-infer-metrics dt {
+  font-size: 12px;
+  color: var(--c-text-3);
+}
+
+.adm-infer-metrics dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.adm-infer-ref-body {
+  display: grid;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.adm-infer-rules {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  background: var(--c-surface);
+}
+
+.adm-infer-rules h4 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.adm-infer-rules ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+
 /* ── 설정 카드 ── */
 .adm-setting {
   display: flex;
@@ -911,6 +1167,24 @@
 
   .adm-seg {
     width: 100%;
+  }
+
+  .adm-seg button {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .adm-seg.is-compact {
+    width: auto;
+  }
+
+  .adm-infer-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .adm-infer-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .adm-selects {

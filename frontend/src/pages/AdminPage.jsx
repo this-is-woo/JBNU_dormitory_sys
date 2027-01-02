@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import AdminActivity from '../components/admin/AdminActivity.jsx'
+import AdminCutoffInference from '../components/admin/AdminCutoffInference.jsx'
 import AdminFirstScores from '../components/admin/AdminFirstScores.jsx'
 import AdminGpaStats from '../components/admin/AdminGpaStats.jsx'
 import AdminNotices from '../components/admin/AdminNotices.jsx'
@@ -23,6 +24,7 @@ const TABS = [
 
 const STATS_VIEWS = [
   { id: 'first', label: '첫 환산점수' },
+  { id: 'infer', label: '합격선 추론' },
   { id: 'gpa', label: '단과대 학점' },
 ]
 
@@ -180,7 +182,9 @@ export default function AdminPage() {
                   </button>
                 ))}
               </div>
-              {view === 'first' ? <AdminFirstScores /> : <AdminGpaStats />}
+              {view === 'first' && <AdminFirstScores />}
+              {view === 'infer' && <AdminCutoffInference />}
+              {view === 'gpa' && <AdminGpaStats />}
             </div>
           )}
 
